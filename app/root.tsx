@@ -102,6 +102,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   // Public pages get the site design; admin errors keep the admin look
   const pop = !/^\/admin(\/|$)/.test(pathname);
   const notFound = isRouteErrorResponse(error) && error.status === 404;
+  const gone = isRouteErrorResponse(error) && error.status === 410;
   const message = isRouteErrorResponse(error)
     ? (error.data as { message?: string } | undefined)?.message || error.statusText
     : import.meta.env.DEV && error instanceof Error
@@ -116,9 +117,9 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         <div className="mb-8 grid place-items-center">
           <OrbitSystem still />
         </div>
-        <p className="eyebrow mb-3">{notFound ? "404" : isRouteErrorResponse(error) ? error.status : "Error"}</p>
-        <h1 className="font-display text-3xl font-semibold text-star">{notFound ? t("notFoundTitle") : t("errorTitle")}</h1>
-        <p className="mt-3 text-mist">{notFound ? t("notFoundText") : message || (isRouteErrorResponse(error) ? t("networkError") : t("pageError"))}</p>
+        <p className="eyebrow mb-3">{notFound ? "404" : gone ? "410" : isRouteErrorResponse(error) ? error.status : "Error"}</p>
+        <h1 className="font-display text-3xl font-semibold text-star">{notFound ? t("notFoundTitle") : gone ? t("goneTitle") : t("errorTitle")}</h1>
+        <p className="mt-3 text-mist">{notFound ? t("notFoundText") : gone ? t("goneText") : message || (isRouteErrorResponse(error) ? t("networkError") : t("pageError"))}</p>
         <Link to={withLang(lang, "/calculators")} className="btn-primary mt-8">
           {t("goHome")}
         </Link>

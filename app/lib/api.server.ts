@@ -56,7 +56,8 @@ async function get<T>(path: string): Promise<T> {
   }
   const body = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !body?.success) {
-    throw data({ message: body?.message || "Something went wrong." }, { status: res.status === 404 ? 404 : 502 });
+    const status = res.status === 404 || res.status === 410 ? res.status : 502;
+    throw data({ message: body?.message || "Something went wrong." }, { status });
   }
   return body.data;
 }
