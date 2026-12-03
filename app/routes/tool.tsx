@@ -24,9 +24,14 @@ import { Blocks } from "~/components/result/Blocks";
 import { ProfileCard, ResultButtons } from "~/components/result/ResultActions";
 
 export function loader({ request, params }: Route.LoaderArgs) {
+  // /tools/* routes are retired and must return HTTP 410 Gone immediately.
+  // To restore: remove the throw below and uncomment the original loader lines.
+  throw routeData({ message: "This page has been removed or is no longer available." }, { status: 410 });
+  /*
   const tool = getTool(params.tool);
   if (!tool) throw routeData({ message: "Not found" }, { status: 404 });
   return { lang: langFromRequest(request), slug: tool.slug };
+  */
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {

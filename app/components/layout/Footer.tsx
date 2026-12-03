@@ -37,7 +37,7 @@ export function Footer() {
           <p className="eyebrow mb-4">{t("navBlog")}</p>
           <ul className="space-y-2.5 text-sm">
             <li>
-              <Link className="font-semibold text-pink-400 hover:text-pink-300" to={withLang(lang, "/blogs")}>{t("navBlog")}</Link>
+              <Link className="font-semibold text-pink-400 hover:text-pink-300" to={withLang(lang, "/blog")}>{t("navBlog")}</Link>
             </li>
             {/* Life questions hidden for now. To restore: uncomment the lines below.
             <li className="pt-2">

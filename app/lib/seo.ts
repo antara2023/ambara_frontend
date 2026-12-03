@@ -8,6 +8,9 @@ type SeoInput = {
   lang: Lang;
   title: string;
   description?: string;
+  image?: string;
+  imageAlt?: string;
+  ogType?: "website" | "article";
   /** Path of this page without the language prefix, e.g. "/calculators/nakshatra-calculator" */
   path: string;
   /** Path of the other-language page (without its prefix); omit when that page does not exist */
@@ -19,23 +22,24 @@ type SeoInput = {
 
 const BRAND = "Ambara";
 
-export function seo({ env, lang, title, description, path, alternatePath, noindex, faqs, breadcrumbs }: SeoInput): MetaDescriptor[] {
+export function seo({ env, lang, title, description, image, imageAlt, ogType, path, alternatePath, noindex, faqs, breadcrumbs }: SeoInput): MetaDescriptor[] {
   const site = env?.siteUrl || "";
   const url = (l: Lang, p: string) => `${site}${l === "hi" ? (p === "/" ? "/hi" : `/hi${p}`) : p}`;
   const canonical = url(lang, path);
   const fullTitle = title.includes(BRAND) ? title : `${title} | ${BRAND}`;
   const indexable = env?.allowIndexing && !noindex;
+  const resolvedImage = image ? (image.startsWith("/") && site ? `${site}${image}` : image) : undefined;
 
   const tags: MetaDescriptor[] = [
     { title: fullTitle },
     { name: "robots", content: indexable ? "index, follow, max-image-preview:large" : "noindex, nofollow" },
     { tagName: "link", rel: "canonical", href: canonical },
     { property: "og:site_name", content: BRAND },
-    { property: "og:type", content: "website" },
+    { property: "og:type", content: ogType || "website" },
     { property: "og:title", content: fullTitle },
     { property: "og:url", content: canonical },
     { property: "og:locale", content: lang === "hi" ? "hi_IN" : "en_IN" },
-    { name: "twitter:card", content: "summary" },
+    { name: "twitter:card", content: resolvedImage ? "summary_large_image" : "summary" },
     { name: "twitter:title", content: fullTitle },
   ];
   if (env?.googleSiteVerification) {
@@ -43,6 +47,16 @@ export function seo({ env, lang, title, description, path, alternatePath, noinde
   }
   if (description) {
     tags.push({ name: "description", content: description }, { property: "og:description", content: description }, { name: "twitter:description", content: description });
+  }
+  if (resolvedImage) {
+    tags.push(
+      { property: "og:image", content: resolvedImage },
+      { property: "og:image:secure_url", content: resolvedImage },
+      { name: "twitter:image", content: resolvedImage },
+    );
+    if (imageAlt) {
+      tags.push({ property: "og:image:alt", content: imageAlt });
+    }
   }
 
   const alt = alternatePath ?? { en: path, hi: path };

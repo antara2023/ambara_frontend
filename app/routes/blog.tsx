@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { data, Link, redirect, useNavigate, useSearchParams } from "react-router";
 import {
   BookOpen,
   Calendar,
@@ -30,10 +30,23 @@ export const headers: Route.HeadersFunction = () => ({
   "Cache-Control": "public, max-age=120, s-maxage=600, stale-while-revalidate=1200",
 });
 
-export async function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request, params }: Route.LoaderArgs) {
   const lang = langFromRequest(request);
   const url = new URL(request.url);
-  const page = Math.max(1, Number(url.searchParams.get("page") || "1"));
+  if (params.page !== undefined) {
+    const parsed = Number(params.page);
+    if (!Number.isInteger(parsed) || parsed < 1) {
+      throw data({ message: "Not found" }, { status: 404 });
+    }
+    if (parsed === 1) {
+      const nextParams = new URLSearchParams(url.searchParams);
+      nextParams.delete("page");
+      const qs = nextParams.toString();
+      return redirect(`${withLang(lang, "/blog")}${qs ? `?${qs}` : ""}`, 301);
+    }
+  }
+  const rawPage = params.page ?? url.searchParams.get("page") ?? "1";
+  const page = Math.max(1, Number(rawPage) || 1);
   const search = url.searchParams.get("q") || "";
   const categorySlug = url.searchParams.get("cat") || undefined;
 
@@ -41,6 +54,10 @@ export async function loader({ request }: Route.LoaderArgs) {
     fetchPosts({ page, perPage: 9, search, categorySlug }),
     fetchCategories(),
   ]);
+
+  if (page > 1 && (page > totalPages || posts.length === 0)) {
+    throw data({ message: "Not found" }, { status: 404 });
+  }
 
   return {
     lang,
@@ -60,17 +77,37 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   const lang = loaderData?.lang ?? "en";
   const isHi = lang === "hi";
 
+  const leadImage = loaderData?.posts?.[0]?.featuredMedia?.url;
+  const currentPage = loaderData?.currentPage ?? 1;
+  const blogPath = currentPage > 1 ? `/blog/page/${currentPage}` : "/blog";
+  const pageTitle =
+    currentPage > 1
+      ? isHi
+        ? `अम्बरा ब्लॉग – पृष्ठ ${currentPage} | Ambara`
+        : `Astrology Blog – Page ${currentPage} | Ambara`
+      : isHi
+        ? "अम्बरा ब्लॉग — ज्योतिषीय लेख एवं मार्गदर्शन | Ambara"
+        : "Astrology Blog | Ambara";
+  const pageDescription =
+    currentPage > 1
+      ? isHi
+        ? `अम्बरा ब्लॉग के पृष्ठ ${currentPage} पर ज्योतिष, ग्रह चाल और नक्षत्रों से जुड़े लेख पढ़ें।`
+        : `Browse page ${currentPage} of the Ambara Astrology Blog — articles on planetary transits, kundli insights, and zodiac guides.`
+      : isHi
+        ? "ज्योतिष, ग्रह चाल, नक्षत्र और संबंधों पर गहन लेख एवं मार्गदर्शन।"
+        : "In-depth astrology articles, planetary transits, zodiac compatibility guides, and cosmic wisdom curated by Ambara.";
+
   return seo({
     env,
     lang,
-    path: "/blogs",
-    title: isHi ? "अम्बरा ब्लॉग — ज्योतिषीय लेख एवं मार्गदर्शन" : "Ambara Journal — Vedic & Western Astrology Insights",
-    description: isHi
-      ? "ज्योतिष, ग्रह चाल, नक्षत्र और संबंधों पर गहन लेख एवं मार्गदर्शन।"
-      : "In-depth astrology articles, planetary transits, zodiac compatibility guides, and cosmic wisdom curated by Ambara.",
+    path: blogPath,
+    title: pageTitle,
+    description: pageDescription,
+    image: leadImage,
     breadcrumbs: [
       { name: "Ambara", path: "/" },
-      { name: isHi ? "ब्लॉग" : "Blogs", path: "/blogs" },
+      { name: isHi ? "ब्लॉग" : "Blog", path: "/blog" },
+      ...(currentPage > 1 ? [{ name: isHi ? `पृष्ठ ${currentPage}` : `Page ${currentPage}`, path: blogPath }] : []),
     ],
   });
 };
@@ -80,9 +117,9 @@ function BlogCard({ post, lang }: { post: WordPressPost; lang: "en" | "hi" }) {
   const postUrl = withLang(lang, `/blog/${post.slug}`);
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-pink-500/40 hover:shadow-xl hover:shadow-pink-950/20">
+    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-fg/10 bg-fg/[0.02] backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-rose/40 hover:shadow-xl hover:shadow-pink-950/15">
       {/* Featured Media */}
-      <Link to={postUrl} className="relative block aspect-[16/10] overflow-hidden bg-white/5">
+      <Link to={postUrl} className="relative block aspect-[16/10] overflow-hidden bg-fg/5">
         {post.featuredMedia ? (
           <img
             src={post.featuredMedia.url}
@@ -97,7 +134,7 @@ function BlogCard({ post, lang }: { post: WordPressPost; lang: "en" | "hi" }) {
           </div>
         )}
         {primaryCat && (
-          <span className="absolute left-4 top-4 rounded-full bg-night/80 px-3 py-1 text-xs font-semibold text-pink-300 backdrop-blur-md border border-white/10">
+          <span className="absolute left-4 top-4 rounded-full bg-night/90 px-3 py-1 text-xs font-semibold text-rose backdrop-blur-md border border-fg/10">
             {primaryCat.name}
           </span>
         )}
@@ -117,7 +154,7 @@ function BlogCard({ post, lang }: { post: WordPressPost; lang: "en" | "hi" }) {
           </span>
         </div>
 
-        <h2 className="font-display text-xl font-bold tracking-tight text-star transition-colors group-hover:text-pink-300 line-clamp-2">
+        <h2 className="font-display text-xl font-bold tracking-tight text-star transition-colors group-hover:text-rose line-clamp-2">
           <Link to={postUrl}>{post.title}</Link>
         </h2>
 
@@ -125,8 +162,9 @@ function BlogCard({ post, lang }: { post: WordPressPost; lang: "en" | "hi" }) {
           {post.excerptText}
         </p>
 
-        {/* Author & Read More */}
-        <div className="mt-6 flex items-center justify-between border-t border-white/5 pt-4">
+        {/* Read More (author info hidden) */}
+        <div className="mt-6 flex items-center justify-end border-t border-fg/10 pt-4">
+          {/* Author info hidden. To restore: uncomment below and change justify-end back to justify-between.
           <span className="inline-flex items-center gap-2 text-xs text-mist font-medium">
             {post.author.avatar ? (
               <img
@@ -139,6 +177,7 @@ function BlogCard({ post, lang }: { post: WordPressPost; lang: "en" | "hi" }) {
             )}
             <span className="truncate max-w-[130px]">{post.author.name}</span>
           </span>
+          */}
 
           <Link
             to={postUrl}
@@ -153,40 +192,54 @@ function BlogCard({ post, lang }: { post: WordPressPost; lang: "en" | "hi" }) {
   );
 }
 
+function getPageNumbers(current: number, total: number): (number | "...")[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: (number | "...")[] = [1];
+  if (current > 3) pages.push("...");
+  for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) {
+    pages.push(p);
+  }
+  if (current < total - 2) pages.push("...");
+  pages.push(total);
+  return pages;
+}
+
 export default function BlogIndex({ loaderData }: Route.ComponentProps) {
   const lang = useLang();
   const isHi = lang === "hi";
-  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState(loaderData.search);
+
+  const pageUrl = (pageNum: number, overrides?: URLSearchParams) => {
+    const params = new URLSearchParams(overrides ?? searchParams);
+    params.delete("page");
+    const qs = params.toString();
+    const basePath = pageNum <= 1 ? "/blog" : `/blog/page/${pageNum}`;
+    return `${withLang(lang, basePath)}${qs ? `?${qs}` : ""}`;
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams(searchParams);
     if (searchInput.trim()) {
       params.set("q", searchInput.trim());
-      params.set("page", "1");
     } else {
       params.delete("q");
     }
-    setSearchParams(params);
+    navigate(pageUrl(1, params));
   };
 
   const handleCategoryClick = (catSlug?: string) => {
     const params = new URLSearchParams(searchParams);
     if (catSlug) {
       params.set("cat", catSlug);
-      params.set("page", "1");
     } else {
       params.delete("cat");
     }
-    setSearchParams(params);
-  };
-
-  const changePage = (newPage: number) => {
-    const params = new URLSearchParams(searchParams);
-    params.set("page", String(newPage));
-    setSearchParams(params);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigate(pageUrl(1, params));
   };
 
   return (
@@ -200,30 +253,50 @@ export default function BlogIndex({ loaderData }: Route.ComponentProps) {
             </Link>
           </li>
           <ChevronRight size={14} className="text-haze" />
-          <li className="font-medium text-star" aria-current="page">
-            {isHi ? "ब्लॉग" : "Blog"}
+          <li className={loaderData.currentPage > 1 ? "" : "font-medium text-star"} aria-current={loaderData.currentPage > 1 ? undefined : "page"}>
+            {loaderData.currentPage > 1 ? (
+              <Link to={withLang(lang, "/blog")} className="hover:text-star">
+                {isHi ? "ब्लॉग" : "Blog"}
+              </Link>
+            ) : isHi ? (
+              "ब्लॉग"
+            ) : (
+              "Blog"
+            )}
           </li>
+          {loaderData.currentPage > 1 && (
+            <>
+              <ChevronRight size={14} className="text-haze" />
+              <li className="font-medium text-star" aria-current="page">
+                {isHi ? `पृष्ठ ${loaderData.currentPage}` : `Page ${loaderData.currentPage}`}
+              </li>
+            </>
+          )}
         </ol>
       </nav>
 
-      {/* Hero Header */}
+      {/* Hero Header (H1 and intro copy on page 1 only) */}
       <header className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-        <div className="inline-flex items-center gap-2 rounded-full border border-pink-500/25 bg-pink-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-pink-300">
-          <BookOpen size={14} />
-          <span>{isHi ? "अम्बरा पत्रिका" : "Ambara Journal"}</span>
-        </div>
-        <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight text-star sm:text-5xl md:text-6xl">
-          {isHi ? "ज्योतिष एवं ज्ञान" : "Cosmic Insights & Guides"}
-        </h1>
-        <p className="mt-4 text-base text-mist sm:text-lg">
-          {isHi
-            ? "वैदिक एवं पाश्चात्य ज्योतिष, ग्रह गोचर, अनुकूलता और जीवन पथ पर विचारशील लेख।"
-            : "Deep dives into Vedic and Western astrology, relationship dynamics, planetary transits, and practical cosmic guidance."}
-        </p>
+        {loaderData.currentPage === 1 && (
+          <>
+            <div className="inline-flex items-center gap-2 rounded-full border border-rose/25 bg-rose/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-rose">
+              <BookOpen size={14} />
+              <span>{isHi ? "अम्बरा पत्रिका" : "Ambara Journal"}</span>
+            </div>
+            <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight text-star sm:text-5xl md:text-6xl">
+              {isHi ? "ज्योतिष एवं ज्ञान" : "Cosmic Insights & Guides"}
+            </h1>
+            <p className="mt-4 text-base text-mist sm:text-lg">
+              {isHi
+                ? "वैदिक एवं पाश्चात्य ज्योतिष, ग्रह गोचर, अनुकूलता और जीवन पथ पर विचारशील लेख।"
+                : "Deep dives into Vedic and Western astrology, relationship dynamics, planetary transits, and practical cosmic guidance."}
+            </p>
+          </>
+        )}
 
         {/* Search Bar */}
-        <form onSubmit={handleSearchSubmit} className="mx-auto mt-8 max-w-lg">
-          <div className="relative flex items-center rounded-2xl border border-white/15 bg-white/5 px-4 py-1.5 backdrop-blur-md transition focus-within:border-pink-500/60 focus-within:bg-white/[0.08]">
+        <form onSubmit={handleSearchSubmit} className={`mx-auto max-w-lg ${loaderData.currentPage === 1 ? "mt-8" : "mt-2"}`}>
+          <div className="relative flex items-center rounded-2xl border border-fg/15 bg-fg/5 px-4 py-1.5 backdrop-blur-md transition focus-within:border-rose/60 focus-within:bg-fg/[0.08]">
             <Search size={18} className="text-haze shrink-0 mr-3" />
             <input
               type="search"
@@ -234,14 +307,14 @@ export default function BlogIndex({ loaderData }: Route.ComponentProps) {
             />
             <button
               type="submit"
-              className="ml-2 rounded-xl bg-pink-500/20 px-3.5 py-1.5 text-xs font-semibold text-pink-300 hover:bg-pink-500/30 transition"
+              className="ml-2 rounded-xl bg-rose/15 px-3.5 py-1.5 text-xs font-semibold text-rose hover:bg-rose/25 transition"
             >
               {isHi ? "खोजें" : "Search"}
             </button>
           </div>
         </form>
 
-        {/* Category Pills */}
+        {/* Category Pills hidden. To restore: uncomment the block below.
         {loaderData.categories.length > 0 && (
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
             <button
@@ -269,6 +342,7 @@ export default function BlogIndex({ loaderData }: Route.ComponentProps) {
             ))}
           </div>
         )}
+        */}
       </header>
 
       {/* Main Content Area */}
@@ -283,34 +357,68 @@ export default function BlogIndex({ loaderData }: Route.ComponentProps) {
 
             {/* Pagination Controls */}
             {loaderData.totalPages > 1 && (
-              <div className="mt-14 flex items-center justify-center gap-3">
-                <button
-                  disabled={loaderData.currentPage <= 1}
-                  onClick={() => changePage(loaderData.currentPage - 1)}
-                  className="btn-secondary inline-flex items-center gap-1.5 !rounded-xl !px-4 !py-2 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <ChevronLeft size={14} />
-                  <span>Previous</span>
-                </button>
+              <nav aria-label="Pagination" className="mt-14 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                {loaderData.currentPage > 1 ? (
+                  <Link
+                    to={pageUrl(loaderData.currentPage - 1)}
+                    onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                    className="btn-secondary inline-flex items-center gap-1.5 !rounded-xl !px-4 !py-2 text-xs"
+                  >
+                    <ChevronLeft size={14} />
+                    <span>Previous</span>
+                  </Link>
+                ) : (
+                  <span className="btn-secondary inline-flex items-center gap-1.5 !rounded-xl !px-4 !py-2 text-xs opacity-40 cursor-not-allowed">
+                    <ChevronLeft size={14} />
+                    <span>Previous</span>
+                  </span>
+                )}
 
-                <span className="font-mono text-xs text-mist px-3">
-                  Page {loaderData.currentPage} of {loaderData.totalPages}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  {getPageNumbers(loaderData.currentPage, loaderData.totalPages).map((p, idx) =>
+                    p === "..." ? (
+                      <span key={`dots-${idx}`} className="px-2 font-mono text-xs text-haze">
+                        …
+                      </span>
+                    ) : (
+                      <Link
+                        key={p}
+                        to={pageUrl(p)}
+                        aria-current={p === loaderData.currentPage ? "page" : undefined}
+                        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                        className={`inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-xl px-3 font-mono text-xs font-semibold transition ${
+                          p === loaderData.currentPage
+                            ? "bg-rose text-white shadow-md shadow-rose/30"
+                            : "border border-fg/10 bg-fg/5 text-mist hover:bg-fg/10 hover:text-star"
+                        }`}
+                      >
+                        {p}
+                      </Link>
+                    )
+                  )}
+                </div>
 
-                <button
-                  disabled={loaderData.currentPage >= loaderData.totalPages}
-                  onClick={() => changePage(loaderData.currentPage + 1)}
-                  className="btn-secondary inline-flex items-center gap-1.5 !rounded-xl !px-4 !py-2 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <span>Next</span>
-                  <ChevronRight size={14} />
-                </button>
-              </div>
+                {loaderData.currentPage < loaderData.totalPages ? (
+                  <Link
+                    to={pageUrl(loaderData.currentPage + 1)}
+                    onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                    className="btn-secondary inline-flex items-center gap-1.5 !rounded-xl !px-4 !py-2 text-xs"
+                  >
+                    <span>Next</span>
+                    <ChevronRight size={14} />
+                  </Link>
+                ) : (
+                  <span className="btn-secondary inline-flex items-center gap-1.5 !rounded-xl !px-4 !py-2 text-xs opacity-40 cursor-not-allowed">
+                    <span>Next</span>
+                    <ChevronRight size={14} />
+                  </span>
+                )}
+              </nav>
             )}
           </>
         ) : (
           /* Empty or Setup State */
-          <div className="mx-auto max-w-2xl rounded-3xl border border-white/10 bg-white/[0.02] p-8 text-center backdrop-blur-xl sm:p-12">
+          <div className="mx-auto max-w-2xl rounded-3xl border border-fg/10 bg-fg/[0.02] p-8 text-center backdrop-blur-xl sm:p-12">
             <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-pink-500/10 text-pink-400">
               <Sparkles size={28} />
             </div>

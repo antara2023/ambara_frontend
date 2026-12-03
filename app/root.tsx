@@ -5,6 +5,7 @@ import {
   Links,
   Meta,
   Outlet,
+  redirect,
   Scripts,
   ScrollRestoration,
   useLocation,
@@ -42,7 +43,14 @@ export const links: LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
 ];
 
-export function loader() {
+export function loader({ request }: Route.LoaderArgs) {
+  const url = new URL(request.url);
+  if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
+    let trimmed = url.pathname.replace(/\/+$/, "") || "/";
+    if (trimmed === "/blogs") trimmed = "/blog";
+    else if (trimmed === "/hi/blogs") trimmed = "/hi/blog";
+    return redirect(`${trimmed}${url.search}`, 301);
+  }
   return { env: publicEnv() };
 }
 

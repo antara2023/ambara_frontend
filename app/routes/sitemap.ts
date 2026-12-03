@@ -17,8 +17,9 @@ export async function loader() {
     { en: "/", hi: "/hi" },
     { en: "/calculators", hi: "/hi/calculators" },
     { en: "/calculators/love-calculator", hi: "/hi/calculators/love-calculator" },
-    { en: "/blogs", hi: "/hi/blogs" },
-    ...TOOLS.map((t) => ({ en: `/tools/${t.slug}`, hi: `/hi/tools/${t.slug}` })),
+    { en: "/blog", hi: "/hi/blog" },
+    // Tools (/tools/*) retired with 410 Gone. To restore: uncomment below.
+    // ...TOOLS.map((t) => ({ en: `/tools/${t.slug}`, hi: `/hi/tools/${t.slug}` })),
     ...en
       .filter((c) => !HIDDEN_IDS.has(c.calculatorId) && c.slug !== "love-calculator")
       .map((c) => ({ en: `/calculators/${c.slug}`, hi: hiById.has(c.calculatorId) ? `/hi/calculators/${hiById.get(c.calculatorId)}` : undefined })),
