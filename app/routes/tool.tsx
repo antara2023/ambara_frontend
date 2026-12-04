@@ -81,7 +81,7 @@ export default function ToolPage({ loaderData }: Route.ComponentProps) {
   const others = TOOLS.filter((x) => x.slug !== tool.slug);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:pt-14">
+    <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-14">
       <section className="grid gap-8 pb-10 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="rise">

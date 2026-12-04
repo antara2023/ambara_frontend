@@ -92,7 +92,7 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
   return (
     <div className="pop-home">
       {/* Hero */}
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 md:pb-20 md:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
+      <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:px-8 md:pb-20 md:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
         <div>
           <div className="flex flex-wrap gap-2">
             <span className="pop-pill" style={{ background: "#ffd66b" }}>
@@ -128,7 +128,7 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
 
       {/* Most popular */}
       {hub.popular.length > 0 && (
-        <section aria-labelledby="popular" className="mx-auto max-w-6xl px-4 sm:px-6">
+        <section aria-labelledby="popular" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <h2 id="popular" className="pop-h2">
               {t("sectionPopular").toLowerCase()}
@@ -156,7 +156,7 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
 
       {/* All calculators by category hidden for now. To restore: remove comment wrapper. */}
       {/*
-      <section id="all" aria-labelledby="all-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-20 sm:px-6">
+      <section id="all" aria-labelledby="all-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-20 sm:px-6 lg:px-8">
         <h2 id="all-title" className="pop-h2">
           {t("homeAll")}
         </h2>

@@ -123,6 +123,12 @@
     background: rgb(243 185 77 / 0.35);
     color: white;
   }
+  /* Slim, rounded scrollbars that follow the theme (no arrow buttons, transparent track).
+     --color-fg is white on dark and deep ink on light, so one rule works for both. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-fg) 28%, transparent) transparent;
+  }
   :focus-visible {
     outline: 2px solid var(--color-gold);
     outline-offset: 3px;
@@ -135,6 +141,33 @@
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="time"]::-webkit-calendar-picker-indicator {
     cursor: pointer;
+  }
+  /* Tailwind v4 resets buttons to the default arrow, so restore the hand on everything clickable.
+     Disabled controls get "not-allowed" instead, and a utility class (e.g. cursor-wait) still wins
+     because this lives in the base layer. */
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="switch"],
+  summary,
+  select,
+  label[for],
+  a[href],
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="range"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [role="button"][aria-disabled="true"],
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
   }
   :root[data-theme="light"] ::selection {
     color: var(--color-star);

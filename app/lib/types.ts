@@ -8,6 +8,15 @@ export type CustomField = {
   options?: string[];
 };
 
+/** The preset birth fields an admin can add to a form. */
+export type BirthFieldKey = "name" | "gender" | "dob" | "tob" | "pob";
+
+/** One step of the calculator page, built in the admin: heading, subtitle, preset birth fields and extra questions. */
+export type FormDef = { id: string; title: string; subtitle: string; fields: BirthFieldKey[]; questions: CustomField[] };
+
+/** Kundli-matching form: one step, two people side by side asked the same fields; the questions are asked once. */
+export type MatchForm = { title: string; subtitle: string; person1Title: string; person2Title: string; buttonLabel: string; fields: BirthFieldKey[]; questions: CustomField[] };
+
 export type Faq = { question: string; answer: string };
 
 export type Listing = { group: string; sortOrder: number; shortDescription: string; icon: string };
@@ -30,6 +39,11 @@ export type CalculatorContent = CalculatorListItem & {
   contentMarkdown: string;
   faqs: Faq[];
   customFields: CustomField[];
+  /** Admin-built forms. Empty/missing = the standard form for the calculator type. */
+  forms?: FormDef[];
+  /** 'standard' (the forms above) or 'matching' (two people side by side, see matchForm) */
+  formMode?: "standard" | "matching";
+  matchForm?: MatchForm;
   relatedCalculators: unknown[];
   /** "generic" | "charaKarakas" | a Western type (see lib/western.ts) */
   compute: { chartEndpoint: string; calculatorType: string };

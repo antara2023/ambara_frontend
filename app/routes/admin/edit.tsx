@@ -1,8 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Eye, Loader2, Plus, Save, Trash2 } from "lucide-react";
-import type { CalculatorAdmin, CustomField, Faq, Lang, Listing } from "~/lib/types";
+import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import type { CalculatorAdmin, Faq, FormDef, Lang, Listing, MatchForm } from "~/lib/types";
+import { defaultMatchForm, isPersonForm, legacyToForms } from "~/lib/forms";
+import { FORM_NEEDS, formOf } from "~/lib/western";
+import { FormsBuilder } from "~/components/admin/FormsBuilder";
+import { MatchBuilder } from "~/components/admin/MatchBuilder";
+import { ListEditor } from "~/components/admin/ListEditor";
+import { SplitPane } from "~/components/admin/SplitPane";
 import { buildSlugIndex } from "~/lib/links";
 import { errorMessage, useAdminCreateMutation, useAdminDeleteMutation, useAdminGetQuery, useAdminUpdateMutation } from "~/store/api";
 import { Article } from "~/components/content/Article";
@@ -12,7 +18,7 @@ import { useToast } from "~/components/ui/Toaster";
 type Draft = Pick<
   CalculatorAdmin,
   "calculatorId" | "name" | "slug" | "lang" | "category" | "isActive" | "seo" | "hero" | "contentMarkdown" | "faqs" | "prompt" | "customFields" | "relatedCalculators" | "compute"
-> & { listing: Listing };
+> & { listing: Listing; forms: FormDef[]; formMode: "standard" | "matching"; matchForm: MatchForm };
 
 const EMPTY: Draft = {
   calculatorId: "",
@@ -30,6 +36,24 @@ const EMPTY: Draft = {
   relatedCalculators: [],
   compute: { chartEndpoint: "planet-detail", calculatorType: "generic" },
   listing: { group: "", sortOrder: 0, shortDescription: "", icon: "" },
+  forms: [],
+  formMode: "standard",
+  matchForm: defaultMatchForm("en"),
+};
+
+const normMatch = (m?: MatchForm): MatchForm => {
+  const d = defaultMatchForm("en");
+  // A matching form nobody has set up yet (all empty) starts from the default text
+  if (!m || !(m.title || m.fields?.length || m.questions?.length)) return d;
+  return {
+    title: m.title ?? d.title,
+    subtitle: m.subtitle ?? d.subtitle,
+    person1Title: m.person1Title ?? d.person1Title,
+    person2Title: m.person2Title ?? d.person2Title,
+    buttonLabel: m.buttonLabel ?? d.buttonLabel,
+    fields: m.fields || [],
+    questions: (m.questions || []).map((q) => ({ name: q.name, label: q.label, type: q.type || "text", placeholder: q.placeholder || "", options: q.options || [] })),
+  };
 };
 
 const toDraft = (c: CalculatorAdmin): Draft => ({
@@ -41,6 +65,9 @@ const toDraft = (c: CalculatorAdmin): Draft => ({
   listing: { ...EMPTY.listing, ...c.listing },
   customFields: (c.customFields || []).map((f) => ({ name: f.name, label: f.label, type: f.type || "text", placeholder: f.placeholder || "", options: f.options || [] })),
   faqs: (c.faqs || []).map((f) => ({ question: f.question, answer: f.answer })),
+  formMode: c.formMode === "matching" ? "matching" : "standard",
+  matchForm: normMatch(c.matchForm),
+  forms: (c.forms || []).map((f) => ({ id: f.id, title: f.title || "", subtitle: f.subtitle || "", fields: f.fields || [], questions: (f.questions || []).map((q) => ({ name: q.name, label: q.label, type: q.type || "text", placeholder: q.placeholder || "", options: q.options || [] })) })),
 });
 
 const TABS = ["Page", "Article", "FAQs", "SEO", "Form & AI", "Listing"] as const;
@@ -62,8 +89,10 @@ export default function AdminEdit() {
 
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [original, setOriginal] = useState<string>(JSON.stringify(EMPTY));
+  const [originalForms, setOriginalForms] = useState<string>(JSON.stringify(EMPTY.forms));
+  const [originalMatch, setOriginalMatch] = useState<string>(JSON.stringify([EMPTY.formMode, EMPTY.matchForm]));
   const [tab, setTab] = useState<(typeof TABS)[number]>("Page");
-  const [preview, setPreview] = useState(false);
+  const previewMarkdown = useDeferredValue(draft.contentMarkdown); // keeps typing smooth on long articles
   const [confirmDelete, setConfirmDelete] = useState("");
 
   useEffect(() => {
@@ -71,6 +100,8 @@ export default function AdminEdit() {
       const d = toDraft(data);
       setDraft(d);
       setOriginal(JSON.stringify(d));
+      setOriginalForms(JSON.stringify(d.forms));
+      setOriginalMatch(JSON.stringify([d.formMode, d.matchForm]));
     }
   }, [data]);
 
@@ -89,24 +120,70 @@ export default function AdminEdit() {
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const problems = useMemo(() => {
     const p: string[] = [];
-    if (!SLUG_RE.test(draft.calculatorId)) p.push("Id: letters, numbers and dashes only");
+    if (!isNew && !SLUG_RE.test(draft.calculatorId)) p.push("Id: letters, numbers and dashes only");
     if (!SLUG_RE.test(draft.slug)) p.push("Slug: letters, numbers and dashes only");
-    if (!draft.name.trim()) p.push("Name is required");
-    draft.customFields.forEach((f, i) => {
-      if (!f.name.trim() || !f.label.trim()) p.push(`Question ${i + 1}: name and label are required`);
-      if (f.type === "select" && !f.options?.length) p.push(`Question ${i + 1}: add options for a dropdown`);
-    });
+    if (isNew && !draft.hero.h1.trim()) p.push("Page heading (H1) is required");
+    if (!isNew && !draft.name.trim()) p.push("Name is required");
+    if (draft.formMode === "matching") {
+      const m = draft.matchForm;
+      if (!m.title.trim()) p.push("Matching form: add a heading");
+      if (!m.fields.includes("dob")) p.push("Matching form: add the Date of birth");
+      const need = FORM_NEEDS[formOf(draft.compute.calculatorType)];
+      if (need.time && !m.fields.includes("tob")) p.push("Matching form: this calculator needs the Time of birth");
+      if (need.place && !m.fields.includes("pob")) p.push("Matching form: this calculator needs the Place of birth");
+      const keys = new Set<string>();
+      m.questions.forEach((q, j) => {
+        if (!q.label.trim() || !q.name.trim()) p.push(`Matching form, question ${j + 1}: the question and its key are required`);
+        if (q.type === "select" && !q.options?.length) p.push(`Matching form, question ${j + 1}: add options for a dropdown`);
+        if (keys.has(q.name)) p.push(`Matching form: the key "${q.name}" is used by another question`);
+        keys.add(q.name);
+      });
+    } else if (draft.forms.length) {
+      const people = draft.forms.filter(isPersonForm);
+      const keys = new Set<string>();
+      draft.forms.forEach((f, i) => {
+        const n = `Form ${i + 1}`;
+        if (!f.title.trim()) p.push(`${n}: add a heading`);
+        if (!f.fields.length && !f.questions.length) p.push(`${n} is empty: add a birth detail or a question`);
+        if (isPersonForm(f) && !f.fields.includes("dob")) p.push(`${n}: add the Date of birth`);
+        f.questions.forEach((q, j) => {
+          if (!q.label.trim() || !q.name.trim()) p.push(`${n}, question ${j + 1}: the question and its key are required`);
+          if (q.type === "select" && !q.options?.length) p.push(`${n}, question ${j + 1}: add options for a dropdown`);
+          if (keys.has(q.name)) p.push(`${n}: the key "${q.name}" is used by another question`);
+          keys.add(q.name);
+        });
+      });
+      if (!people.length) p.push("Add the Date of birth to one of the forms");
+      if (people.length > 2) p.push("Only two forms can ask for birth details (the visitor and a partner)");
+      // What the calculation itself needs from the visitor
+      const need = FORM_NEEDS[formOf(draft.compute.calculatorType)];
+      people.forEach((f, i) => {
+        const who = people.length > 1 ? `Form with birth details #${i + 1}` : "The birth details form";
+        if (need.time && !f.fields.includes("tob")) p.push(`${who}: this calculator needs the Time of birth`);
+        if (need.place && !f.fields.includes("pob")) p.push(`${who}: this calculator needs the Place of birth`);
+      });
+      if (need.partner && people.length < 2) p.push("This calculator compares two people: add a second form with birth details");
+      if (formOf(draft.compute.calculatorType) === "numerology") people.forEach((f) => !f.fields.includes("name") && p.push("This calculator needs the Full name"));
+    }
     return p;
-  }, [draft]);
+  }, [draft, isNew]);
 
   const save = async () => {
     if (problems.length) return void toast.error(problems[0]);
-    const { lang: draftLang, ...rest } = draft;
-    const res = isNew ? await create(draft) : await update({ calculatorId: calculatorId!, lang, data: rest });
+    const { lang: _draftLang, forms, formMode, matchForm, ...rest } = draft;
+    // Older calculators keep their standard form until their forms (or the form type) are edited
+    const modeChanged = JSON.stringify([formMode, matchForm]) !== originalMatch;
+    const formsChanged = JSON.stringify(forms) !== originalForms || (modeChanged && formMode === "standard");
+    const formData = { ...(formsChanged ? { forms } : {}), ...(modeChanged ? { formMode, ...(formMode === "matching" || matchForm.fields.length || matchForm.questions.length ? { matchForm } : {}) } : {}) };
+    // New calculators send only the slug and H1 (the server sets id, name and language)
+    const { calculatorId: _id, name: _name, lang: _lang, hero, matchForm: _mf, ...createRest } = draft;
+    const res = isNew ? await create({ ...createRest, ...(draft.formMode === "matching" ? { matchForm: draft.matchForm } : {}), hero: { h1: hero.h1 } } as Partial<CalculatorAdmin>) : await update({ calculatorId: calculatorId!, lang, data: { ...rest, ...formData } });
     if ("error" in res && res.error) return void toast.error(errorMessage(res.error, { network: "Can't reach the server.", tooMany: "Too many requests.", generic: "Save failed." }));
     setOriginal(JSON.stringify(draft));
+    setOriginalForms(JSON.stringify(draft.forms));
+    setOriginalMatch(JSON.stringify([draft.formMode, draft.matchForm]));
     toast.success("Saved. The site shows the change right away.");
-    if (isNew) navigate(`/admin/calculators/${draft.calculatorId}?lang=${draftLang}`, { replace: true });
+    if (isNew) navigate(`/admin/calculators/${draft.slug}?lang=en`, { replace: true });
     else if (rest.calculatorId !== calculatorId) navigate(`/admin/calculators/${rest.calculatorId}?lang=${lang}`, { replace: true });
   };
 
@@ -142,13 +219,18 @@ export default function AdminEdit() {
         </div>
         <div className="flex items-center gap-3">
           <AnimatePresence>{dirty && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-sm text-gold">Unsaved changes</motion.span>}</AnimatePresence>
+          {/* Visible on every tab, right next to Save/Create */}
+          <label className="btn-ghost cursor-pointer select-none !px-4 !py-2.5 text-sm font-semibold text-star">
+            <input type="checkbox" className="h-4 w-4 cursor-pointer accent-[var(--color-gold)]" checked={draft.isActive} onChange={(e) => set("isActive", e.target.checked)} />
+            Live on the site
+          </label>
           <button className="btn-primary" onClick={save} disabled={saving || (!dirty && !isNew)}>
-            {saving ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />} Save
+            {saving ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />} {saving ? (isNew ? "Creating…" : "Saving…") : isNew ? "Create" : "Save"}
           </button>
         </div>
       </div>
 
-      <div className="mt-6 flex gap-1 overflow-x-auto border-b border-fg/[0.07]" role="tablist">
+      <div className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-fg/[0.07]" role="tablist">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`relative whitespace-nowrap px-4 py-2.5 text-sm font-semibold ${tab === t ? "text-star" : "text-haze hover:text-mist"}`}>
             {t}
@@ -160,51 +242,41 @@ export default function AdminEdit() {
       <div className="mt-6" role="tabpanel">
         {tab === "Page" && (
           <div className="panel grid gap-5 p-6 md:grid-cols-2">
-            <Field id="cid" label="Calculator id (same in every language)" hint={isNew ? "e.g. nakshatra-calculator" : undefined}>
-              {(a) => <input {...a} className="field" value={draft.calculatorId} onChange={(e) => set("calculatorId", e.target.value.trim())} />}
-            </Field>
+            {/* Same two fields as "New calculator". The id, internal name, language and intro line keep their saved values. */}
             <Field id="slug" label="URL slug" hint={`/calculators/${draft.slug || "…"}`}>
               {(a) => <input {...a} className="field" value={draft.slug} onChange={(e) => set("slug", e.target.value.trim())} />}
             </Field>
-            <Field id="name" label="Internal name">
-              {(a) => <input {...a} className="field" value={draft.name} onChange={(e) => set("name", e.target.value)} />}
-            </Field>
-            <Field id="lang" label="Language">
-              {(a) => (
-                <select {...a} className="field" value={draft.lang} disabled={!isNew} onChange={(e) => set("lang", e.target.value as Lang)}>
-                  <option value="en">English</option>
-                  <option value="hi">Hindi</option>
-                </select>
-              )}
-            </Field>
-            <Field id="h1" label="Page heading (H1)" className="md:col-span-2">
+            <Field id="h1" label="Page heading (H1)">
               {(a) => <input {...a} className="field" value={draft.hero.h1} onChange={(e) => set("hero", { ...draft.hero, h1: e.target.value })} />}
             </Field>
-            <Field id="sub" label="Intro line" className="md:col-span-2">
-              {(a) => <textarea {...a} rows={3} className="field" value={draft.hero.subtitle} onChange={(e) => set("hero", { ...draft.hero, subtitle: e.target.value })} />}
-            </Field>
-            <label className="flex items-center gap-3 text-sm font-semibold text-star">
-              <input type="checkbox" className="h-4 w-4 accent-[var(--color-gold)]" checked={draft.isActive} onChange={(e) => set("isActive", e.target.checked)} />
-              Live on the site
-            </label>
           </div>
         )}
 
         {tab === "Article" && (
           <div className="panel p-6">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm text-mist">Markdown. Use ## for sections (they appear in “On this page”).</p>
-              <button className="btn-ghost !px-3 !py-1.5 text-xs" onClick={() => setPreview((p) => !p)}>
-                <Eye size={14} /> {preview ? "Edit" : "Preview"}
-              </button>
-            </div>
-            {preview ? (
-              <div className="rounded-2xl border border-fg/10 p-6">
-                <Article markdown={draft.contentMarkdown} slugIndex={buildSlugIndex({})} />
-              </div>
-            ) : (
-              <textarea className="field min-h-[60vh] font-mono text-sm leading-relaxed" value={draft.contentMarkdown} onChange={(e) => set("contentMarkdown", e.target.value)} />
-            )}
+            <p className="mb-3 text-sm text-mist">Markdown. Use ## for sections (they appear in “On this page”). The preview updates as you type.</p>
+            <SplitPane
+              storageKey="ambara:admin:article-split"
+              leftLabel="Editor"
+              rightLabel="Preview"
+              left={
+                <textarea
+                  className="field h-[70vh] min-h-[24rem] resize-none font-mono text-sm leading-relaxed"
+                  value={draft.contentMarkdown}
+                  onChange={(e) => set("contentMarkdown", e.target.value)}
+                  aria-label="Article markdown"
+                />
+              }
+              right={
+                <div className="h-[70vh] min-h-[24rem] overflow-y-auto rounded-2xl border border-fg/10 p-6" aria-label="Live preview">
+                  {previewMarkdown.trim() ? (
+                    <Article markdown={previewMarkdown} slugIndex={buildSlugIndex({})} />
+                  ) : (
+                    <p className="text-sm text-haze">The preview appears here as you type.</p>
+                  )}
+                </div>
+              }
+            />
             <p className="mt-2 text-xs text-haze">{draft.contentMarkdown.length.toLocaleString()} characters</p>
           </div>
         )}
@@ -248,44 +320,37 @@ export default function AdminEdit() {
 
         {tab === "Form & AI" && (
           <div className="grid gap-6">
-            <div>
-              <h2 className="mb-1 font-semibold text-star">Extra questions</h2>
-              <p className="mb-4 text-sm text-mist">Asked after the birth details. Every question is required, and the answers are sent to the AI.</p>
-              <ListEditor<CustomField>
-                items={draft.customFields}
-                onChange={(v) => set("customFields", v)}
-                empty={{ name: "", label: "", type: "text", placeholder: "", options: [] }}
-                addLabel="Add question"
-                render={(f, upd, i) => (
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <Field id={`cf-l-${i}`} label="Question shown to the visitor">
-                      {(a) => <input {...a} className="field" value={f.label} onChange={(e) => upd({ ...f, label: e.target.value })} />}
-                    </Field>
-                    <Field id={`cf-n-${i}`} label="Key (no spaces)">
-                      {(a) => <input {...a} className="field" value={f.name} onChange={(e) => upd({ ...f, name: e.target.value.replace(/\s+/g, "") })} />}
-                    </Field>
-                    <Field id={`cf-t-${i}`} label="Answer type">
-                      {(a) => (
-                        <select {...a} className="field" value={f.type} onChange={(e) => upd({ ...f, type: e.target.value as CustomField["type"] })}>
-                          <option value="text">Text</option>
-                          <option value="number">Number</option>
-                          <option value="select">Dropdown</option>
-                        </select>
-                      )}
-                    </Field>
-                    {f.type === "select" ? (
-                      <Field id={`cf-o-${i}`} label="Options (one per line)">
-                        {(a) => <textarea {...a} rows={3} className="field" value={(f.options || []).join("\n")} onChange={(e) => upd({ ...f, options: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) })} />}
-                      </Field>
-                    ) : (
-                      <Field id={`cf-p-${i}`} label="Placeholder">
-                        {(a) => <input {...a} className="field" value={f.placeholder || ""} onChange={(e) => upd({ ...f, placeholder: e.target.value })} />}
-                      </Field>
-                    )}
-                  </div>
-                )}
-              />
+            <div role="radiogroup" aria-label="Form type" className="grid max-w-xl grid-cols-2 gap-1 rounded-[0.9rem] border border-fg/10 bg-ink/55 p-1">
+              {(
+                [
+                  ["standard", "Standard form", "Step-by-step forms"],
+                  ["matching", "Kundli matching form", "Two people side by side"],
+                ] as const
+              ).map(([mode, label, hint]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  role="radio"
+                  aria-checked={draft.formMode === mode}
+                  onClick={() => set("formMode", mode)}
+                  className={`rounded-[0.65rem] px-3 py-2 text-left transition-colors ${draft.formMode === mode ? "bg-gradient-to-r from-gold-soft to-gold text-on-gold" : "text-mist hover:text-star"}`}
+                >
+                  <span className="block text-sm font-semibold">{label}</span>
+                  <span className="block text-xs opacity-75">{hint}</span>
+                </button>
+              ))}
             </div>
+            {draft.formMode === "matching" ? (
+              <MatchBuilder match={draft.matchForm} onChange={(m) => set("matchForm", m)} />
+            ) : (
+              <FormsBuilder
+                forms={draft.forms}
+                onChange={(forms) => set("forms", forms)}
+                lang={lang}
+                legacyQuestions={draft.customFields.length}
+                onConvertDefault={() => set("forms", legacyToForms(draft.compute.calculatorType, draft.customFields, lang))}
+              />
+            )}
             <div className="panel p-6">
               <Field id="prompt" label="AI instructions (system prompt)" hint="Leave empty to use the default prompt. Hindi pages fall back to the English prompt when empty.">
                 {(a) => <textarea {...a} className="field min-h-[40vh] font-mono text-sm" value={draft.prompt} onChange={(e) => set("prompt", e.target.value)} />}
@@ -359,6 +424,29 @@ export default function AdminEdit() {
         </div>
       )}
 
+      {/* Full-screen loader while a new calculator is being created: blocks double submits and edits */}
+      <AnimatePresence>
+        {isNew && createState.isLoading && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[90] grid place-items-center bg-ink/70 px-4 backdrop-blur-sm"
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+          >
+            <div className="panel flex max-w-xs flex-col items-center gap-4 !bg-night p-8 text-center">
+              <Loader2 size={36} className="animate-spin text-gold" />
+              <div>
+                <p className="font-display text-lg font-semibold text-star">Creating calculator…</p>
+                <p className="mt-1 text-sm text-mist">Please wait, you will be taken to the editor when it is ready.</p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {blocker.state === "blocked" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] grid place-items-center bg-ink/70 px-4 backdrop-blur-sm">
@@ -378,42 +466,5 @@ export default function AdminEdit() {
         )}
       </AnimatePresence>
     </>
-  );
-}
-
-function ListEditor<T>({ items, onChange, empty, addLabel, render }: { items: T[]; onChange: (v: T[]) => void; empty: T; addLabel: string; render: (item: T, update: (v: T) => void, i: number) => React.ReactNode }) {
-  const move = (i: number, d: number) => {
-    const next = [...items];
-    const [x] = next.splice(i, 1);
-    next.splice(i + d, 0, x);
-    onChange(next);
-  };
-  return (
-    <div className="grid gap-4">
-      <AnimatePresence initial={false}>
-        {items.map((it, i) => (
-          <motion.div key={i} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="panel p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-bold text-haze">#{i + 1}</span>
-              <div className="flex gap-1">
-                <button className="btn-ghost !p-1.5" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">
-                  <ArrowUp size={14} />
-                </button>
-                <button className="btn-ghost !p-1.5" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Move down">
-                  <ArrowDown size={14} />
-                </button>
-                <button className="btn-ghost !p-1.5 text-ember" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label="Remove">
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </div>
-            {render(it, (v) => onChange(items.map((x, j) => (j === i ? v : x))), i)}
-          </motion.div>
-        ))}
-      </AnimatePresence>
-      <button className="btn-ghost justify-self-start" onClick={() => onChange([...items, { ...empty }])}>
-        <Plus size={16} /> {addLabel}
-      </button>
-    </div>
   );
 }

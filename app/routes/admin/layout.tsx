@@ -28,7 +28,7 @@ export default function AdminLayout() {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-40 border-b border-fg/[0.07] bg-ink/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 w-full max-w-[120rem] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link to="/admin" className="flex items-center gap-2.5 font-display text-lg font-semibold text-star">
             <LogoMark size={26} /> Ambara <span className="rounded-md bg-gold/15 px-2 py-0.5 font-sans text-xs font-bold text-gold">Admin</span>
           </Link>
@@ -43,7 +43,7 @@ export default function AdminLayout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-[120rem] px-4 py-8 sm:px-6 lg:px-8">
         <Outlet />
       </main>
     </div>
