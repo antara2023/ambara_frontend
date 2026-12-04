@@ -6,7 +6,7 @@ import { envFromMatches, seo } from "~/lib/seo";
 import { Hub } from "~/components/calc/Hub";
 
 export const headers: Route.HeadersFunction = () => ({
-  "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+  "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=30",
 });
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -35,7 +35,7 @@ export default function Calculators({ loaderData }: Route.ComponentProps) {
   const lang = useLang();
   return (
     <>
-      <header className="mx-auto max-w-6xl px-4 pb-4 pt-12 text-center sm:px-6 md:pt-16">
+      <header className="mx-auto max-w-7xl px-4 pb-4 pt-12 text-center sm:px-6 lg:px-8 md:pt-16">
         <p className="eyebrow rise">{t("heroEyebrow")}</p>
         <h1 className="rise mt-4 font-display text-4xl font-semibold tracking-tight text-star [animation-delay:80ms] sm:text-5xl">{t("allCalculatorsTitle")}</h1>
         <p className="rise mx-auto mt-4 max-w-2xl text-mist [animation-delay:160ms]">{t("heroText")}</p>

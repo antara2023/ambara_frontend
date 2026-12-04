@@ -1,7 +1,9 @@
-import { dobToIso, isFutureDob, isValidDob, isoToDob } from "~/lib/birth";
+import { isFutureDob, isValidDob } from "~/lib/birth";
 import { translate, useT } from "~/lib/i18n";
 import type { BirthDetails, Lang } from "~/lib/types";
+import { DatePicker } from "./DatePicker";
 import { Field, Segmented } from "./Field";
+import { TimeField } from "./TimeField";
 import { PlaceInput } from "./PlaceInput";
 
 export type BirthErrors = Partial<Record<keyof BirthDetails, string>>;
@@ -9,7 +11,7 @@ export type BirthErrors = Partial<Record<keyof BirthDetails, string>>;
 export const emptyBirth: BirthDetails = { name: "", gender: "", dob: "", tob: "", place: "" };
 
 /** Desktop browsers open the date/time picker only from the small icon; open it on a click anywhere in the box. */
-const openPicker = (e: React.MouseEvent<HTMLInputElement>) => {
+export const openPicker = (e: React.MouseEvent<HTMLInputElement>) => {
   try {
     e.currentTarget.showPicker?.();
   } catch {
@@ -53,7 +55,6 @@ export function BirthFields({
 }) {
   const t = useT();
   const set = <K extends keyof BirthDetails>(k: K, v: BirthDetails[K]) => onChange({ ...value, [k]: v });
-  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -81,12 +82,12 @@ export function BirthFields({
       </div>
 
       <Field id={`${prefix}-dob`} label={t("dob")} error={errors.dob} className={needs.time ? "" : "sm:col-span-2"}>
-        {(a) => <input {...a} type="date" className="field cursor-pointer" min="1900-01-01" max={today} value={dobToIso(value.dob)} onClick={openPicker} onChange={(e) => set("dob", isoToDob(e.target.value))} />}
+        {(a) => <DatePicker id={a.id} value={value.dob} invalid={a["aria-invalid"]} describedBy={a["aria-describedby"]} onChange={(dob) => set("dob", dob)} />}
       </Field>
 
       {needs.time && (
         <Field id={`${prefix}-tob`} label={t("tob")} error={errors.tob}>
-          {(a) => <input {...a} type="time" className="field cursor-pointer" value={value.tob} onClick={openPicker} onChange={(e) => set("tob", e.target.value.slice(0, 5))} />}
+          {(a) => <TimeField a={a} value={value.tob} onChange={(tob) => set("tob", tob)} />}
         </Field>
       )}
 

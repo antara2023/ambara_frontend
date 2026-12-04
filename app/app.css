@@ -123,6 +123,12 @@
     background: rgb(243 185 77 / 0.35);
     color: white;
   }
+  /* Slim, rounded scrollbars that follow the theme (no arrow buttons, transparent track).
+     --color-fg is white on dark and deep ink on light, so one rule works for both. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-fg) 28%, transparent) transparent;
+  }
   :focus-visible {
     outline: 2px solid var(--color-gold);
     outline-offset: 3px;
@@ -135,6 +141,33 @@
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="time"]::-webkit-calendar-picker-indicator {
     cursor: pointer;
+  }
+  /* Tailwind v4 resets buttons to the default arrow, so restore the hand on everything clickable.
+     Disabled controls get "not-allowed" instead, and a utility class (e.g. cursor-wait) still wins
+     because this lives in the base layer. */
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="switch"],
+  summary,
+  select,
+  label[for],
+  a[href],
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="range"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [role="button"][aria-disabled="true"],
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
   }
   :root[data-theme="light"] ::selection {
     color: var(--color-star);
@@ -444,12 +477,12 @@ html[lang="hi"] .pop .font-display {
 }
 .pop-h1 {
   font-weight: 800;
-  font-size: clamp(3rem, 6.6vw, 5.75rem);
+  font-size: clamp(2.35rem, 6.2vw, 5.5rem);
   line-height: 1.02;
   letter-spacing: -0.04em;
 }
 html[lang="hi"] .pop-h1 {
-  font-size: clamp(2.4rem, 5.5vw, 4.5rem);
+  font-size: clamp(2rem, 5.2vw, 4.25rem);
   line-height: 1.25;
   letter-spacing: 0;
 }
@@ -466,7 +499,7 @@ html[lang="hi"] .pop-h1 {
 }
 .pop-h2 {
   font-weight: 800;
-  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-size: clamp(1.75rem, 4.6vw, 3.25rem);
   letter-spacing: -0.03em;
   line-height: 1.1;
 }
@@ -506,7 +539,7 @@ html[lang="hi"] .pop-h1 {
   transition: transform 0.12s, box-shadow 0.12s, background 0.15s, color 0.15s;
 }
 .pop-card-big {
-  min-height: 12.5rem;
+  min-height: 10.5rem;
   gap: 1rem;
   padding: 1.4rem;
   border-radius: 1.5rem;
@@ -575,6 +608,28 @@ html[lang="hi"] .pop-h1 {
 .pop-chip:hover {
   background: #ffd66b;
   color: var(--p-ink);
+}
+
+/* Phones: tighter cards, form and fields so more fits on one screen (field text stays 16px so iOS does not zoom) */
+@media (max-width: 639px) {
+  .pop .pop-card-big {
+    min-height: 8.5rem;
+    padding: 1.1rem;
+    border-radius: 1.25rem;
+    box-shadow: 4px 4px 0 var(--p-shadow);
+  }
+  .pop-pill {
+    font-size: 0.75rem;
+  }
+  .pop .pop-form .panel {
+    padding: 1.25rem !important;
+    border-radius: 1.4rem;
+    box-shadow: 5px 5px 0 var(--p-shadow);
+  }
+  .pop .field {
+    padding: 0.7rem 0.9rem;
+    font-size: 1rem;
+  }
 }
 
 /* The shared birth-details form, restyled inside the hero */
@@ -665,4 +720,242 @@ html[lang="hi"] .pop-h1 {
 }
 @media (prefers-reduced-motion: reduce) {
   .lumi-z { animation: none; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Compact hero form (home page only). Prefixed with ".pop .pop-form" so it wins over the general ".pop" rules above.
+   --------------------------------------------------------------------------------------------------------------- */
+.pop .pop-form .panel {
+  padding: 1.35rem 1.5rem !important;
+  border-radius: 1.5rem;
+  box-shadow: 6px 6px 0 var(--p-shadow);
+}
+.pop .pop-form .panel h2 {
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.pop .pop-form .panel h2 + p {
+  font-size: 0.82rem;
+  margin-top: 0.2rem;
+}
+.pop .pop-form .field {
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.7rem;
+  font-size: 0.92rem;
+}
+.pop .pop-form label,
+.pop .pop-form [id$="-gender-label"] {
+  font-size: 0.74rem;
+}
+.pop .pop-form .gap-1\.5 {
+  gap: 0.3rem;
+}
+.pop .pop-form [role="radiogroup"] {
+  padding: 0.2rem;
+}
+.pop .pop-form [role="radiogroup"] label {
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+  font-size: 0.85rem;
+}
+.pop .pop-form .gap-4 {
+  gap: 0.7rem 0.75rem;
+}
+.pop .pop-form .text-xs {
+  font-size: 0.7rem;
+}
+.pop .pop-form .btn-primary {
+  padding: 0.6rem 1.2rem;
+  font-size: 0.92rem;
+}
+@media (max-width: 639px) {
+  .pop .pop-form .panel {
+    padding: 1.1rem !important;
+    border-radius: 1.25rem;
+    box-shadow: 4px 4px 0 var(--p-shadow);
+  }
+  /* 16px text on phones so iOS does not zoom into the field */
+  .pop .pop-form .field {
+    font-size: 1rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Hero form, "glow" design (home page only): purple glowing card, sparkle heading, icons inside the fields and
+   separate gender pills with a purple selected state.
+   --------------------------------------------------------------------------------------------------------------- */
+.pop .pop-form .panel {
+  border: 2px solid rgb(123 98 217 / 0.75);
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgb(123 98 217 / 0.22), transparent 60%),
+    var(--p-card);
+  box-shadow:
+    0 0 0 1px rgb(123 98 217 / 0.25),
+    0 0 32px -4px rgb(123 98 217 / 0.55),
+    6px 6px 0 rgb(214 205 245 / 0.9);
+}
+:root[data-theme="light"] .pop .pop-form .panel {
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgb(123 98 217 / 0.12), transparent 60%),
+    var(--p-card);
+  box-shadow: 0 0 28px -6px rgb(123 98 217 / 0.45), 6px 6px 0 var(--p-shadow);
+}
+
+/* Sparkle before the heading */
+.pop .pop-form .panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.4rem;
+}
+.pop .pop-form .panel h2::before {
+  content: "";
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffd66b'%3E%3Cpath d='M10 2l1.9 5.6L17.5 9.5l-5.6 1.9L10 17l-1.9-5.6L2.5 9.5l5.6-1.9z'/%3E%3Cpath d='M19 13l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Fields: lighter 1.5px border, rounded, purple focus ring */
+.pop .pop-form .field {
+  border-width: 1.5px;
+  border-color: rgb(236 230 247 / 0.55);
+  border-radius: 0.85rem;
+  background-color: rgb(0 0 0 / 0.18);
+}
+:root[data-theme="light"] .pop .pop-form .field {
+  border-color: rgb(28 25 50 / 0.35);
+  background-color: #fff;
+}
+.pop .pop-form .field:focus,
+.pop .pop-form .field:focus-within {
+  border-color: var(--p-mark);
+  box-shadow: 0 0 0 3px rgb(123 98 217 / 0.3);
+}
+
+/* Leading icons for name and time (date and place already draw their own) */
+.pop .pop-form input[id$="-name"],
+.pop .pop-form input[id$="-tob"] {
+  padding-left: 2.5rem;
+  background-repeat: no-repeat;
+  background-position: 0.85rem center;
+  background-size: 1.05rem;
+}
+.pop .pop-form input[id$="-name"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f879e' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'/%3E%3C/svg%3E");
+}
+.pop .pop-form input[id$="-tob"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f879e' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+}
+
+/* Gender: three separate pills, purple when selected */
+.pop .pop-form [role="radiogroup"] {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  gap: 0.5rem;
+}
+.pop .pop-form [role="radiogroup"] label {
+  border: 1.5px solid rgb(236 230 247 / 0.55);
+  border-radius: 999px;
+  color: var(--p-text);
+}
+:root[data-theme="light"] .pop .pop-form [role="radiogroup"] label {
+  border-color: rgb(28 25 50 / 0.35);
+}
+.pop .pop-form [role="radiogroup"] label > span.absolute {
+  background: linear-gradient(100deg, #6d52d6, #8b6cf0);
+  border-radius: 999px;
+}
+.pop .pop-form [role="radiogroup"] label:has(input:checked) {
+  border-color: #8b6cf0;
+  color: #fff;
+}
+.pop .pop-form [role="radiogroup"] label > span.relative::before {
+  margin-right: 0.35rem;
+  opacity: 0.85;
+}
+.pop .pop-form [role="radiogroup"] label:nth-child(1) > span.relative::before { content: "♂"; }
+.pop .pop-form [role="radiogroup"] label:nth-child(2) > span.relative::before { content: "♀"; }
+.pop .pop-form [role="radiogroup"] label:nth-child(3) > span.relative::before { content: "✧"; }
+
+/* Hint line with an info mark */
+.pop .pop-form p.text-haze:not([role]) {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.pop .pop-form [id$="-pob-msg"]::before {
+  content: "i";
+  display: inline-grid;
+  place-items: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  font-style: normal;
+}
+
+/* Badges: sans-serif like the mockup */
+.pop .pop-pill {
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+
+/* Hero form: a bit larger again (sizes between the original and the compact version) */
+.pop .pop-form .panel {
+  padding: 1.75rem 1.9rem !important;
+}
+.pop .pop-form .panel h2 {
+  font-size: 1.65rem;
+}
+.pop .pop-form .panel h2::before {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.pop .pop-form .panel h2 + p {
+  font-size: 0.95rem;
+  margin-top: 0.35rem;
+}
+.pop .pop-form .field {
+  padding-top: 0.72rem;
+  padding-bottom: 0.72rem;
+  font-size: 1rem;
+}
+.pop .pop-form label,
+.pop .pop-form [id$="-gender-label"] {
+  font-size: 0.85rem;
+}
+.pop .pop-form .gap-1\.5 {
+  gap: 0.4rem;
+}
+.pop .pop-form .gap-4 {
+  gap: 1rem;
+}
+.pop .pop-form [role="radiogroup"] label {
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+  font-size: 0.95rem;
+}
+.pop .pop-form .text-xs {
+  font-size: 0.78rem;
+}
+.pop .pop-form .btn-primary {
+  padding: 0.8rem 1.5rem;
+  font-size: 1rem;
+}
+/* One clock only: the icon on the left; the native one on the right is hidden (a click anywhere opens the picker) */
+.pop .pop-form input[id$="-tob"]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+@media (max-width: 639px) {
+  .pop .pop-form .panel {
+    padding: 1.25rem !important;
+  }
+  .pop .pop-form .panel h2 {
+    font-size: 1.4rem;
+  }
 }

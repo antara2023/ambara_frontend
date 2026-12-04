@@ -45,7 +45,7 @@ export function Hub({ list, lang, sections = ["popular", "categories", "tools", 
   }, [q, hub]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       {/* Search */}
       <div className="relative z-30 mb-14">
         <label className="panel relative mx-auto flex max-w-2xl items-center gap-3 !rounded-full !bg-night/80 px-5 py-1.5 focus-within:border-gold/60">

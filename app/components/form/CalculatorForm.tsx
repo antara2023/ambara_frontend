@@ -11,8 +11,7 @@ import { birthCleared, birthSaved } from "~/store/birthSlice";
 import { useToast } from "~/components/ui/Toaster";
 import { FORM_NEEDS, formOf } from "~/lib/western";
 import { BirthFields, emptyBirth, validateBirth, type BirthErrors } from "./BirthFields";
-import { Field } from "./Field";
-import { PlaceInput } from "./PlaceInput";
+import { QuestionField } from "./QuestionField";
 
 const slide = {
   enter: (dir: number) => ({ opacity: 0, x: dir * 40 }),
@@ -170,36 +169,7 @@ export function CalculatorForm({
             )}
             <div className={`grid gap-4 ${needs.partner && customFields.length ? "mt-4" : ""}`}>
               {customFields.map((f) => (
-                <Field key={f.name} id={`q-${f.name}`} label={f.label} error={answerErrors[f.name]}>
-                  {(a) =>
-                    // A text question named like "returnCity" gets the same place search as the birth place
-                    f.type === "text" && /City$/.test(f.name) ? (
-                      <PlaceInput id={a.id} value={answers[f.name] ?? ""} invalid={a["aria-invalid"]} describedBy={a["aria-describedby"]} onChange={(v) => setAnswers((s) => ({ ...s, [f.name]: v }))} />
-                    ) : f.type === "select" && f.options?.length ? (
-                      <select {...a} className="field" value={answers[f.name] ?? ""} onChange={(e) => setAnswers((s) => ({ ...s, [f.name]: e.target.value }))}>
-                        <option value="" disabled>
-                          {t("select")} {f.label}
-                        </option>
-                        {f.options.map((o) => (
-                          <option key={o} value={o}>
-                            {o}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        {...a}
-                        className="field"
-                        type={f.type === "number" ? "number" : "text"}
-                        inputMode={f.type === "number" ? "numeric" : undefined}
-                        maxLength={500}
-                        placeholder={f.placeholder || ""}
-                        value={answers[f.name] ?? ""}
-                        onChange={(e) => setAnswers((s) => ({ ...s, [f.name]: e.target.value }))}
-                      />
-                    )
-                  }
-                </Field>
+                <QuestionField key={f.name} f={f} value={answers[f.name] ?? ""} error={answerErrors[f.name]} onChange={(v) => setAnswers((s) => ({ ...s, [f.name]: v }))} />
               ))}
             </div>
             <div className="mt-7 flex items-center justify-between gap-3">

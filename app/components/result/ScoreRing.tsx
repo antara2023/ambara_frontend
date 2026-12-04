@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 
 /** Circular score that sweeps in and counts up. Colour moves from ember (low) to gold to lagoon (high). */
-export function ScoreRing({ score, max = 100, size = 180, label }: { score: number; max?: number; size?: number; label?: string }) {
+export function ScoreRing({ score, max = 100, size = 180, label, half = false }: { score: number; max?: number; size?: number; label?: string; half?: boolean }) {
   const value = Math.max(0, Math.min(max, Number.isFinite(score) ? score : 0));
   const pct = value / max;
   const stroke = 12;
@@ -15,7 +15,7 @@ export function ScoreRing({ score, max = 100, size = 180, label }: { score: numb
 
   useEffect(() => {
     const a = animate(progress, pct, { duration: 1.6, ease: [0.22, 1, 0.36, 1] });
-    const unsub = progress.on("change", (p) => setShown(Math.round(p * max)));
+    const unsub = progress.on("change", (p) => setShown(half ? Math.round(p * max * 2) / 2 : Math.round(p * max)));
     return () => {
       a.stop();
       unsub();

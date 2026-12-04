@@ -36,8 +36,8 @@ export const paramsToBirth = (p: URLSearchParams): { birth: BirthDetails; partne
 };
 
 /** Complete for what the calculator needs (time and place are not needed by date-only and numerology calculators). */
-export const isCompleteBirth = (b: BirthDetails, needs: { time: boolean; place: boolean } = { time: true, place: true }) =>
-  Boolean(b.name && b.dob && isValidDob(b.dob) && (!needs.time || /^\d{2}:\d{2}$/.test(b.tob)) && (!needs.place || b.place));
+export const isCompleteBirth = (b: BirthDetails, needs: { time: boolean; place: boolean; name?: boolean } = { time: true, place: true }) =>
+  Boolean((needs.name === false || b.name) && b.dob && isValidDob(b.dob) && (!needs.time || /^\d{2}:\d{2}$/.test(b.tob)) && (!needs.place || b.place));
 
 /** DD/MM/YYYY, a real calendar date, not in the future, after 1800. */
 export function isValidDob(dob: string) {

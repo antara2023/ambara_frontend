@@ -1,8 +1,8 @@
 import { useDeferredValue, useState } from "react";
 import { Link } from "react-router";
-import { motion } from "motion/react";
-import { Plus, Search, Star } from "lucide-react";
-import { useAdminListQuery, useAdminUpdateMutation, errorMessage } from "~/store/api";
+import { AnimatePresence, motion } from "motion/react";
+import { Loader2, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
+import { useAdminDeleteMutation, useAdminListQuery, useAdminUpdateMutation, errorMessage } from "~/store/api";
 import { useToast } from "~/components/ui/Toaster";
 import type { Lang } from "~/lib/types";
 
@@ -12,6 +12,8 @@ export default function AdminCalculators() {
   const query = useDeferredValue(q.trim());
   const { data = [], isLoading, isFetching, error } = useAdminListQuery({ lang: lang || undefined, q: query || undefined });
   const [update] = useAdminUpdateMutation();
+  const [remove, removeState] = useAdminDeleteMutation();
+  const [toDelete, setToDelete] = useState<{ calculatorId: string; lang: Lang; title: string } | null>(null);
   const toast = useToast();
 
   const togglePopular = async (calculatorId: string, itemLang: Lang, currentGroup?: string) => {
@@ -30,6 +32,17 @@ export default function AdminCalculators() {
       toast.success(isPopular ? "Removed from Most Popular" : "Moved to Most Popular ⭐");
     } catch {
       toast.error("Failed to update Most Popular status");
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    try {
+      await remove({ calculatorId: toDelete.calculatorId, lang: toDelete.lang }).unwrap();
+      toast.success("Deleted.");
+      setToDelete(null);
+    } catch {
+      toast.error("Delete failed.");
     }
   };
 
@@ -89,13 +102,14 @@ export default function AdminCalculators() {
                 <th className="px-5 py-3">Questions</th>
                 <th className="px-5 py-3">Status</th>
                 <th className="px-5 py-3">Updated</th>
+                <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {isLoading
                 ? Array.from({ length: 8 }, (_, i) => (
                     <tr key={i}>
-                      <td colSpan={7} className="px-5 py-3">
+                      <td colSpan={8} className="px-5 py-3">
                         <div className="skeleton h-6" />
                       </td>
                     </tr>
@@ -130,6 +144,9 @@ export default function AdminCalculators() {
                         <td className="px-5 py-3">
                           <button
                             type="button"
+                            role="switch"
+                            aria-checked={c.isActive}
+                            aria-label={`${c.hero?.h1 || c.name} is ${c.isActive ? "live" : "hidden"}`}
                             onClick={() => toggleStatus(c.calculatorId, c.lang, c.isActive)}
                             className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold transition border ${
                               c.isActive
@@ -144,7 +161,7 @@ export default function AdminCalculators() {
                               }`}
                             >
                               <span
-                                className={`inline-block h-2.5 w-2.5 rounded-full bg-void transition-transform ${
+                                className={`inline-block h-2.5 w-2.5 rounded-full bg-white shadow-sm transition-transform ${
                                   c.isActive ? "translate-x-3" : "translate-x-0.5"
                                 }`}
                               />
@@ -153,6 +170,21 @@ export default function AdminCalculators() {
                           </button>
                         </td>
                         <td className="px-5 py-3 text-xs text-haze">{c.updatedAt ? new Date(c.updatedAt).toLocaleDateString() : "—"}</td>
+                        <td className="px-5 py-3">
+                          <div className="flex justify-end gap-2">
+                            <Link to={`/admin/calculators/${c.calculatorId}?lang=${c.lang}`} className="btn-ghost !px-3 !py-1.5 text-xs" aria-label={`Edit ${c.hero?.h1 || c.name}`}>
+                              <Pencil size={13} /> Edit
+                            </Link>
+                            <button
+                              type="button"
+                              className="btn-ghost !border-ember/40 !px-3 !py-1.5 text-xs text-ember"
+                              onClick={() => setToDelete({ calculatorId: c.calculatorId, lang: c.lang, title: c.hero?.h1 || c.name })}
+                              aria-label={`Delete ${c.hero?.h1 || c.name}`}
+                            >
+                              <Trash2 size={13} /> Delete
+                            </button>
+                          </div>
+                        </td>
                       </motion.tr>
                     );
                   })}
@@ -162,6 +194,27 @@ export default function AdminCalculators() {
         </div>
       )}
       <p className="mt-3 text-xs text-haze">{data.length} records</p>
+
+      <AnimatePresence>
+        {toDelete && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] grid place-items-center bg-ink/70 px-4 backdrop-blur-sm" onClick={() => !removeState.isLoading && setToDelete(null)}>
+            <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} className="panel max-w-sm !bg-night p-6" role="alertdialog" aria-modal onClick={(e) => e.stopPropagation()}>
+              <h2 className="font-display text-xl font-semibold text-star">Delete this calculator?</h2>
+              <p className="mt-2 text-sm text-mist">
+                <b className="text-star">{toDelete.title}</b> ({toDelete.lang.toUpperCase()}) will be removed permanently, including its article, FAQs and forms. This cannot be undone.
+              </p>
+              <div className="mt-6 flex justify-end gap-3">
+                <button className="btn-ghost" onClick={() => setToDelete(null)} disabled={removeState.isLoading}>
+                  Cancel
+                </button>
+                <button className="btn-primary !bg-ember !from-ember !to-ember text-white" onClick={confirmDelete} disabled={removeState.isLoading}>
+                  {removeState.isLoading ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />} Delete
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

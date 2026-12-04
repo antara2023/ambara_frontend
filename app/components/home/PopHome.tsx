@@ -3,7 +3,7 @@
 // Calculators, titles and links come from the database (catalog.ts / western.ts), exactly as on /calculators.
 import { useMemo } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Globe2, Sparkles, Star } from "lucide-react";
 import { buildHub, cardTitle } from "~/lib/catalog";
 import { useT } from "~/lib/i18n";
 import { withLang } from "~/lib/lang";
@@ -92,20 +92,23 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
   return (
     <div className="pop-home">
       {/* Hero */}
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 md:pb-20 md:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
-        <div>
+      <section className="mx-auto grid max-w-7xl items-start gap-7 px-4 pb-10 pt-6 sm:gap-10 sm:px-6 sm:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:px-8 lg:pt-14">
+        <div className="lg:sticky lg:top-28 lg:self-start lg:pt-4">
           <div className="flex flex-wrap gap-2">
-            <span className="pop-pill" style={{ background: "#ffd66b" }}>
+            <span className="pop-pill inline-flex items-center gap-1.5" style={{ background: "#ffd66b" }}>
+              <Star size={14} aria-hidden />
               {t("homeBadgeCount").replace("{n}", String(total))}
             </span>
-            <span className="pop-pill" style={{ background: "#c8f0d8" }}>
+            <span className="pop-pill inline-flex items-center gap-1.5" style={{ background: "#c8f0d8" }}>
+              <Globe2 size={14} aria-hidden />
               {t("homeBadgeSystems")}
             </span>
-            <span className="pop-pill" style={{ background: "#ffc9dc" }}>
+            <span className="pop-pill inline-flex items-center gap-1.5" style={{ background: "#ffc9dc" }}>
+              <Sparkles size={14} aria-hidden />
               {t("homeBadgeFree")}
             </span>
           </div>
-          <h1 className="pop-h1 mt-6">
+          <h1 className="pop-h1 mt-4 sm:mt-6">
             {lang === "hi" ? (
               t("heroTitle")
             ) : (
@@ -117,10 +120,10 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
               </>
             )}
           </h1>
-          <p className="mt-7 max-w-xl text-lg font-medium leading-relaxed text-mist sm:text-[1.2rem]">{t("heroText")}</p>
+          <p className="mt-4 max-w-xl text-base font-medium leading-relaxed text-mist sm:mt-6 sm:text-lg lg:text-[1.2rem]">{t("heroText")}</p>
         </div>
         {heroCalc && (
-          <div id="chart" className="pop-form">
+          <div id="chart" className="pop-form w-full justify-self-center sm:max-w-[36rem] lg:justify-self-end">
             <CalculatorForm slug={heroCalc.slug} lang={lang} customFields={[]} calculatorType={heroType} heading={heroType ? t("homeFormTitle") : undefined} />
           </div>
         )}
@@ -128,7 +131,7 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
 
       {/* Most popular */}
       {hub.popular.length > 0 && (
-        <section aria-labelledby="popular" className="mx-auto max-w-6xl px-4 sm:px-6">
+        <section aria-labelledby="popular" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <h2 id="popular" className="pop-h2">
               {t("sectionPopular").toLowerCase()}
@@ -137,16 +140,16 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
               {t("homeSeeAll").replace("{n}", String(total))} →
             </a>
           </div>
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid gap-4 sm:mt-6 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {hub.popular.map((c, i) => (
               <Link key={c.calculatorId} to={withLang(lang, `/calculators/${c.slug}`)} className="pop-card pop-card-big" style={{ background: POPULAR_TILES[i % POPULAR_TILES.length] }}>
                 <span className="flex items-center justify-between">
-                  <Glyph id={c.calculatorId} size={58} tile="#ffffff" />
+                  <Glyph id={c.calculatorId} size={48} tile="#ffffff" />
                   <ArrowUpRight size={22} aria-hidden />
                 </span>
                 <span className="mt-auto flex flex-col gap-1.5">
-                  <span className="text-2xl font-extrabold leading-tight tracking-tight">{cardTitle(c)}</span>
-                  <span className="line-clamp-2 text-base font-medium leading-snug opacity-85">{descOf(c)}</span>
+                  <span className="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{cardTitle(c)}</span>
+                  <span className="line-clamp-2 text-sm font-medium leading-snug opacity-85 sm:text-base">{descOf(c)}</span>
                 </span>
               </Link>
             ))}
@@ -156,7 +159,7 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
 
       {/* All calculators by category hidden for now. To restore: remove comment wrapper. */}
       {/*
-      <section id="all" aria-labelledby="all-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-20 sm:px-6">
+      <section id="all" aria-labelledby="all-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-20 sm:px-6 lg:px-8">
         <h2 id="all-title" className="pop-h2">
           {t("homeAll")}
         </h2>
