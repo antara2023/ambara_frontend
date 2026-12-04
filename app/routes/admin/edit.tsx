@@ -1,9 +1,9 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import type { CalculatorAdmin, Faq, FormDef, Lang, Listing, MatchForm } from "~/lib/types";
-import { defaultMatchForm, isPersonForm, legacyToForms } from "~/lib/forms";
+import { defaultMatchForm, fieldLabel, KUNDLI_SLUG, isPersonForm, legacyToForms, MATCH_MAX_SCORE, MATCH_REQUIRED } from "~/lib/forms";
 import { FORM_NEEDS, formOf } from "~/lib/western";
 import { FormsBuilder } from "~/components/admin/FormsBuilder";
 import { MatchBuilder } from "~/components/admin/MatchBuilder";
@@ -44,15 +44,22 @@ const EMPTY: Draft = {
 const normMatch = (m?: MatchForm): MatchForm => {
   const d = defaultMatchForm("en");
   // A matching form nobody has set up yet (all empty) starts from the default text
-  if (!m || !(m.title || m.fields?.length || m.questions?.length)) return d;
+  if (!m || !(m.title || m.fields?.length)) return d;
+  const hasBands = !!m.bands?.length;
   return {
     title: m.title ?? d.title,
     subtitle: m.subtitle ?? d.subtitle,
     person1Title: m.person1Title ?? d.person1Title,
     person2Title: m.person2Title ?? d.person2Title,
     buttonLabel: m.buttonLabel ?? d.buttonLabel,
-    fields: m.fields || [],
-    questions: (m.questions || []).map((q) => ({ name: q.name, label: q.label, type: q.type || "text", placeholder: q.placeholder || "", options: q.options || [] })),
+    // The matching form asks no gender and no extra questions
+    fields: (m.fields || []).filter((f) => f !== "gender"),
+    questions: [],
+    // Older matching forms have no messages yet: start them from the default text
+    intro: hasBands ? m.intro ?? "" : d.intro,
+    bands: hasBands
+      ? m.bands.map((b) => ({ from: Number(b.from) || 0, headline: b.headline || "", subline: b.subline || "", description: b.description || "", working: b.working || "", careful: b.careful || "", suggestion: b.suggestion || "" }))
+      : d.bands,
   };
 };
 
@@ -75,14 +82,20 @@ const CHART_ENDPOINTS = ["planet-detail", "mahadasha", "antardasha", "paryantard
 const SLUG_RE = /^[a-z0-9-]+$/i;
 
 export default function AdminEdit() {
-  const { calculatorId } = useParams();
+  // Two kinds of page share this editor: the single Kundli matching form (/admin/kundli-matching) and the calculators
+  const kundli = useLocation().pathname.startsWith("/admin/kundli-matching");
+  const params = useParams();
+  const calculatorId = kundli ? KUNDLI_SLUG : params.calculatorId;
   const [search] = useSearchParams();
   const lang = (search.get("lang") === "hi" ? "hi" : "en") as Lang;
-  const isNew = !calculatorId;
   const navigate = useNavigate();
   const toast = useToast();
 
-  const { data, isLoading, error } = useAdminGetQuery({ calculatorId: calculatorId || "", lang }, { skip: isNew, refetchOnMountOrArgChange: true });
+  const { data, isLoading, error, refetch } = useAdminGetQuery({ calculatorId: calculatorId || "", lang }, { skip: !calculatorId, refetchOnMountOrArgChange: true });
+  // The Kundli matching form is created on first save: until then it simply does not exist yet
+  const [created, setCreated] = useState(false);
+  const missing = kundli && !created && (error as { status?: number } | undefined)?.status === 404;
+  const isNew = kundli ? missing && lang === "en" : !calculatorId;
   const [create, createState] = useAdminCreateMutation();
   const [update, updateState] = useAdminUpdateMutation();
   const [remove, removeState] = useAdminDeleteMutation();
@@ -96,14 +109,24 @@ export default function AdminEdit() {
   const [confirmDelete, setConfirmDelete] = useState("");
 
   useEffect(() => {
+    if (kundli && missing && lang === "en") {
+      const d: Draft = { ...EMPTY, slug: KUNDLI_SLUG, formMode: "matching", hero: { h1: "Kundli Matching", subtitle: "" } };
+      setDraft(d);
+      setOriginal(JSON.stringify(d));
+    }
+  }, [kundli, missing, lang]);
+
+  useEffect(() => {
     if (data) {
       const d = toDraft(data);
+      if (kundli) d.formMode = "matching";
+      else d.formMode = "standard";
       setDraft(d);
       setOriginal(JSON.stringify(d));
       setOriginalForms(JSON.stringify(d.forms));
       setOriginalMatch(JSON.stringify([d.formMode, d.matchForm]));
     }
-  }, [data]);
+  }, [data, kundli]);
 
   const dirty = JSON.stringify(draft) !== original;
   const saving = createState.isLoading || updateState.isLoading;
@@ -127,16 +150,14 @@ export default function AdminEdit() {
     if (draft.formMode === "matching") {
       const m = draft.matchForm;
       if (!m.title.trim()) p.push("Matching form: add a heading");
-      if (!m.fields.includes("dob")) p.push("Matching form: add the Date of birth");
-      const need = FORM_NEEDS[formOf(draft.compute.calculatorType)];
-      if (need.time && !m.fields.includes("tob")) p.push("Matching form: this calculator needs the Time of birth");
-      if (need.place && !m.fields.includes("pob")) p.push("Matching form: this calculator needs the Place of birth");
-      const keys = new Set<string>();
-      m.questions.forEach((q, j) => {
-        if (!q.label.trim() || !q.name.trim()) p.push(`Matching form, question ${j + 1}: the question and its key are required`);
-        if (q.type === "select" && !q.options?.length) p.push(`Matching form, question ${j + 1}: add options for a dropdown`);
-        if (keys.has(q.name)) p.push(`Matching form: the key "${q.name}" is used by another question`);
-        keys.add(q.name);
+      // The matching provider needs date, time and place of birth for both people
+      MATCH_REQUIRED.forEach((k) => !m.fields.includes(k) && p.push(`Matching form: add the ${fieldLabel(k)} (the match needs it)`));
+      if (!m.bands.length) p.push("Add at least one score range message");
+      m.bands.forEach((b, i) => {
+        if (i === 0 && b.from !== 0) p.push("Score ranges: the first range must start at 0");
+        if (i > 0 && !(b.from > m.bands[i - 1].from)) p.push(`Score range ${i + 1}: it must start higher than range ${i}`);
+        if (b.from >= MATCH_MAX_SCORE) p.push(`Score range ${i + 1}: it must start below ${MATCH_MAX_SCORE}`);
+        if (!b.headline.trim() && !b.description.trim()) p.push(`Score range ${i + 1}: write a headline or a description`);
       });
     } else if (draft.forms.length) {
       const people = draft.forms.filter(isPersonForm);
@@ -174,15 +195,22 @@ export default function AdminEdit() {
     // Older calculators keep their standard form until their forms (or the form type) are edited
     const modeChanged = JSON.stringify([formMode, matchForm]) !== originalMatch;
     const formsChanged = JSON.stringify(forms) !== originalForms || (modeChanged && formMode === "standard");
-    const formData = { ...(formsChanged ? { forms } : {}), ...(modeChanged ? { formMode, ...(formMode === "matching" || matchForm.fields.length || matchForm.questions.length ? { matchForm } : {}) } : {}) };
+    const formData = { ...(formsChanged ? { forms } : {}), ...(modeChanged ? { formMode, ...(formMode === "matching" || matchForm.fields.length ? { matchForm } : {}) } : {}) };
     // New calculators send only the slug and H1 (the server sets id, name and language)
     const { calculatorId: _id, name: _name, lang: _lang, hero, matchForm: _mf, ...createRest } = draft;
-    const res = isNew ? await create({ ...createRest, ...(draft.formMode === "matching" ? { matchForm: draft.matchForm } : {}), hero: { h1: hero.h1 } } as Partial<CalculatorAdmin>) : await update({ calculatorId: calculatorId!, lang, data: { ...rest, ...formData } });
+    const res = isNew ? await create({ ...createRest, ...(draft.formMode === "matching" ? { matchForm: draft.matchForm, prompt: "" } : {}), hero: { h1: hero.h1 } } as Partial<CalculatorAdmin>) : await update({ calculatorId: calculatorId!, lang, data: { ...rest, ...formData } });
     if ("error" in res && res.error) return void toast.error(errorMessage(res.error, { network: "Can't reach the server.", tooMany: "Too many requests.", generic: "Save failed." }));
     setOriginal(JSON.stringify(draft));
     setOriginalForms(JSON.stringify(draft.forms));
     setOriginalMatch(JSON.stringify([draft.formMode, draft.matchForm]));
     toast.success("Saved. The site shows the change right away.");
+    if (kundli) {
+      if (isNew) {
+        setCreated(true);
+        refetch();
+      }
+      return;
+    }
     if (isNew) navigate(`/admin/calculators/${draft.slug}?lang=en`, { replace: true });
     else if (rest.calculatorId !== calculatorId) navigate(`/admin/calculators/${rest.calculatorId}?lang=${lang}`, { replace: true });
   };
@@ -196,18 +224,27 @@ export default function AdminEdit() {
   };
 
   if (!isNew && isLoading) return <div className="skeleton h-96" />;
+  if (kundli && lang === "hi" && (error as { status?: number } | undefined)?.status === 404)
+    return (
+      <p className="text-mist">
+        There is no Hindi Kundli matching form yet. <Link to="/admin/kundli-matching" className="text-gold hover:underline">Back to the English form</Link>
+      </p>
+    );
   if (!isNew && error) return <p className="text-ember">{errorMessage(error, { network: "Can't reach the server.", tooMany: "Too many requests.", generic: "Not found." })}</p>;
 
-  const sitePath = `${draft.lang === "hi" ? "/hi" : ""}/calculators/${draft.slug}`;
+  const sitePath = `${draft.lang === "hi" ? "/hi" : ""}${draft.formMode === "matching" ? "/kundli-matching" : `/calculators/${draft.slug}`}`;
 
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link to="/admin" className="inline-flex items-center gap-1.5 text-sm text-mist hover:text-star">
-            <ArrowLeft size={15} /> All calculators
-          </Link>
-          <h1 className="mt-2 font-display text-3xl font-semibold text-star">{isNew ? "New calculator" : draft.hero.h1 || draft.name}</h1>
+          {!kundli && (
+            <Link to="/admin" className="inline-flex items-center gap-1.5 text-sm text-mist hover:text-star">
+              <ArrowLeft size={15} /> All calculators
+            </Link>
+          )}
+          <h1 className="mt-2 font-display text-3xl font-semibold text-star">{kundli ? "Kundli matching" : isNew ? "New calculator" : draft.hero.h1 || draft.name}</h1>
+          {kundli && isNew && <p className="mt-1 text-sm text-haze">The Kundli matching form is not created yet. Set it up below and press Create.</p>}
           {!isNew && (
             <p className="mt-1 text-sm text-haze">
               {draft.calculatorId} · {lang.toUpperCase()} ·{" "}
@@ -231,7 +268,7 @@ export default function AdminEdit() {
       </div>
 
       <div className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-fg/[0.07]" role="tablist">
-        {TABS.map((t) => (
+        {TABS.filter((t) => !(kundli && t === "Listing")).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`relative whitespace-nowrap px-4 py-2.5 text-sm font-semibold ${tab === t ? "text-star" : "text-haze hover:text-mist"}`}>
             {t}
             {tab === t && <motion.span layoutId="admin-tab" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-gold" />}
@@ -243,8 +280,8 @@ export default function AdminEdit() {
         {tab === "Page" && (
           <div className="panel grid gap-5 p-6 md:grid-cols-2">
             {/* Same two fields as "New calculator". The id, internal name, language and intro line keep their saved values. */}
-            <Field id="slug" label="URL slug" hint={`/calculators/${draft.slug || "…"}`}>
-              {(a) => <input {...a} className="field" value={draft.slug} onChange={(e) => set("slug", e.target.value.trim())} />}
+            <Field id="slug" label="URL slug" hint={kundli ? "Fixed: Kundli matching is always shown at /kundli-matching" : `/calculators/${draft.slug || "…"}`}>
+              {(a) => <input {...a} className="field" value={draft.slug} readOnly={kundli} disabled={kundli} onChange={(e) => set("slug", e.target.value.trim())} />}
             </Field>
             <Field id="h1" label="Page heading (H1)">
               {(a) => <input {...a} className="field" value={draft.hero.h1} onChange={(e) => set("hero", { ...draft.hero, h1: e.target.value })} />}
@@ -320,27 +357,7 @@ export default function AdminEdit() {
 
         {tab === "Form & AI" && (
           <div className="grid gap-6">
-            <div role="radiogroup" aria-label="Form type" className="grid max-w-xl grid-cols-2 gap-1 rounded-[0.9rem] border border-fg/10 bg-ink/55 p-1">
-              {(
-                [
-                  ["standard", "Standard form", "Step-by-step forms"],
-                  ["matching", "Kundli matching form", "Two people side by side"],
-                ] as const
-              ).map(([mode, label, hint]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  role="radio"
-                  aria-checked={draft.formMode === mode}
-                  onClick={() => set("formMode", mode)}
-                  className={`rounded-[0.65rem] px-3 py-2 text-left transition-colors ${draft.formMode === mode ? "bg-gradient-to-r from-gold-soft to-gold text-on-gold" : "text-mist hover:text-star"}`}
-                >
-                  <span className="block text-sm font-semibold">{label}</span>
-                  <span className="block text-xs opacity-75">{hint}</span>
-                </button>
-              ))}
-            </div>
-            {draft.formMode === "matching" ? (
+            {kundli ? (
               <MatchBuilder match={draft.matchForm} onChange={(m) => set("matchForm", m)} />
             ) : (
               <FormsBuilder
@@ -351,11 +368,14 @@ export default function AdminEdit() {
                 onConvertDefault={() => set("forms", legacyToForms(draft.compute.calculatorType, draft.customFields, lang))}
               />
             )}
+            {/* Kundli matching has no AI instructions: its words come from the score ranges */}
+            {!kundli && (
             <div className="panel p-6">
               <Field id="prompt" label="AI instructions (system prompt)" hint="Leave empty to use the default prompt. Hindi pages fall back to the English prompt when empty.">
                 {(a) => <textarea {...a} className="field min-h-[40vh] font-mono text-sm" value={draft.prompt} onChange={(e) => set("prompt", e.target.value)} />}
               </Field>
             </div>
+            )}
           </div>
         )}
 
@@ -409,7 +429,7 @@ export default function AdminEdit() {
         )}
       </div>
 
-      {!isNew && (
+      {!isNew && !kundli && (
         <div className="mt-12 rounded-[var(--radius-card)] border border-ember/25 p-6">
           <h2 className="font-semibold text-ember">Delete this language version</h2>
           <p className="mt-1 text-sm text-mist">

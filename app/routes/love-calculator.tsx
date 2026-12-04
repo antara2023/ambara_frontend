@@ -35,7 +35,7 @@ import { Faqs } from "~/components/content/Faqs";
 import loveContent from "~/data/loveCalculatorContent.json";
 
 export const headers: Route.HeadersFunction = () => ({
-  "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+  "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=30",
 });
 
 export async function loader({ request }: Route.LoaderArgs) {

@@ -4,7 +4,7 @@ import { ArrowLeft, CalendarHeart, RotateCw } from "lucide-react";
 import type { Route } from "./+types/result";
 import { fetchCalculator } from "~/lib/api.server";
 import { isCompleteBirth, paramsToBirth } from "~/lib/birth";
-import { matchToForms, peopleNeeds } from "~/lib/forms";
+import { KUNDLI_SLUG, matchToForms, peopleNeeds } from "~/lib/forms";
 import { useT } from "~/lib/i18n";
 import { langFromRequest, withLang } from "~/lib/lang";
 import { mapCalculatorResultToBlocks } from "~/lib/result/mapBlocks";
@@ -20,16 +20,20 @@ import { KarakaPanel } from "~/components/result/KarakaPanel";
 import { WesternPanel } from "~/components/result/WesternPanel";
 import { FORM_NEEDS, formOf, WESTERN_TYPES } from "~/lib/western";
 import { ProfileCard, ResultButtons } from "~/components/result/ResultActions";
+import { MatchResultView } from "~/components/result/MatchResult";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const lang = langFromRequest(request);
-  const content = await fetchCalculator(params.slug, lang);
-  const self = `/calculators/${content.slug}/result`;
-  const other = content.alternate ? `/calculators/${content.alternate.slug}/result` : null;
+  const onKundliPage = params.slug === undefined;
+  const content = await fetchCalculator(params.slug ?? KUNDLI_SLUG, lang);
+  const matching = content.formMode === "matching";
+  if (matching !== onKundliPage) throw new Response("Not found", { status: 404 });
+  const self = matching ? "/kundli-matching/result" : `/calculators/${content.slug}/result`;
+  const other = matching ? "/kundli-matching/result" : content.alternate ? `/calculators/${content.alternate.slug}/result` : null;
   const search = new URL(request.url).search;
   return {
     lang,
-    calc: { slug: content.slug, calculatorId: content.calculatorId, name: content.name, title: content.hero?.h1 || content.name, type: content.compute?.calculatorType, forms: content.formMode === "matching" && content.matchForm ? matchToForms(content.matchForm) : content.forms || [] },
+    calc: { formPath: matching ? "/kundli-matching" : `/calculators/${content.slug}`, slug: content.slug, calculatorId: content.calculatorId, name: content.name, title: content.hero?.h1 || content.name, type: content.compute?.calculatorType, forms: content.formMode === "matching" && content.matchForm ? matchToForms(content.matchForm) : content.forms || [] },
     questions: (content.customFields || []).map((f) => ({ name: f.name, label: f.label })),
     alternate: { en: lang === "en" ? self + search : other && other + search, hi: lang === "hi" ? self + search : other && other + search },
   };
@@ -38,7 +42,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 // Personal readings are never indexed
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   loaderData
-    ? seo({ env: envFromMatches(matches), lang: loaderData.lang, path: `/calculators/${loaderData.calc.slug}/result`, title: loaderData.calc.title, noindex: true })
+    ? seo({ env: envFromMatches(matches), lang: loaderData.lang, path: loaderData.alternate[loaderData.lang]?.split("?")[0] ?? `/calculators/${loaderData.calc.slug}/result`, title: loaderData.calc.title, noindex: true })
     : [{ title: "Ambara" }];
 
 export default function ResultPage({ loaderData }: Route.ComponentProps) {
@@ -54,7 +58,7 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
   const complete = dyn
     ? isCompleteBirth(birth, people[0] ?? none) && (!needs.partner || (!!partner && isCompleteBirth(partner, people[1] ?? none)))
     : isCompleteBirth(birth, needs) && (!needs.partner || (!!partner && isCompleteBirth(partner, needs)));
-  const formPath = withLang(lang, `/calculators/${calc.slug}`);
+  const formPath = withLang(lang, calc.formPath);
 
   // Admin-built forms already send empty values for what they did not ask
   const keep = (v: string, asked: boolean) => (dyn || asked ? v : "");
@@ -77,7 +81,7 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
 
   const blocks = useMemo(
     // New Western calculators: score titled from the short name ("Birth Chart Score"), not the long page heading
-    () => (data ? mapCalculatorResultToBlocks(calc.calculatorId, data.analysis, lang === "hi", calc.type && WESTERN_TYPES.has(calc.type) ? calc.name : calc.title, birth.name, birth.dob) : []),
+    () => (data?.analysis ? mapCalculatorResultToBlocks(calc.calculatorId, data.analysis, lang === "hi", calc.type && WESTERN_TYPES.has(calc.type) ? calc.name : calc.title, birth.name, birth.dob) : []),
     [data, calc.calculatorId, calc.title, calc.name, calc.type, lang, birth.name, birth.dob],
   );
   const score = blocks.find((b): b is ScoreBlock => b.type === "score");
@@ -122,6 +126,8 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
           <div className="mx-auto max-w-xl">
             <LoadingOrbit />
           </div>
+        ) : data.result?.match ? (
+          <MatchResultView match={data.result.match} lang={lang} editTo={formPath} title={calc.title} />
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
             <aside className="flex flex-col gap-5 lg:sticky lg:top-24">
