@@ -11,6 +11,8 @@ import { envFromMatches, seo } from "~/lib/seo";
 import type { CalculatorListItem, Lang } from "~/lib/types";
 import { categoryDef } from "~/lib/western";
 import { CalculatorForm } from "~/components/form/CalculatorForm";
+import { DynamicForm } from "~/components/form/DynamicForm";
+import { MatchingForm } from "~/components/form/MatchingForm";
 import { Article, headingsOf } from "~/components/content/Article";
 import { Faqs } from "~/components/content/Faqs";
 import { Toc } from "~/components/content/Toc";
@@ -83,53 +85,58 @@ export default function CalculatorPage({ loaderData }: Route.ComponentProps) {
   const { content, lang, related, look, slugs } = loaderData;
   const t = useT();
   const slugIndex = useMemo(() => buildSlugIndex(slugs), [slugs]);
+  const matching = content.formMode === "matching" && !!content.matchForm;
   const headings = useMemo(() => headingsOf(content.contentMarkdown || ""), [content.contentMarkdown]);
 
   return (
     <>
-      {/* Hero + form */}
-      <section className="mx-auto grid max-w-6xl gap-8 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:pt-14">
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <nav aria-label="Breadcrumb" className="rise mb-6 flex flex-wrap items-center gap-1 text-sm text-haze">
-            <Link to={withLang(lang, "/calculators")} className="hover:text-star">
-              {t("navCalculators")}
-            </Link>
-            <ChevronRight size={14} />
-            <span className="text-mist" aria-current="page">
-              {content.hero?.h1?.split(/[:|–—]\s/)[0] || content.name}
-            </span>
-          </nav>
-          <div className="rise [animation-delay:60ms]">
-            <IconBadge name={look.icon} hue={look.hue} size={56} />
-          </div>
-          <h1 className="rise mt-6 font-display text-[2.1rem] font-semibold leading-[1.1] tracking-tight text-star [animation-delay:120ms] sm:text-5xl">{content.hero?.h1 || content.name}</h1>
-          {content.hero?.subtitle && <p className="rise mt-5 max-w-xl text-lg leading-relaxed text-mist [animation-delay:180ms]">{content.hero.subtitle}</p>}
-        </div>
-        <div className="rise [animation-delay:160ms]">
-          <CalculatorForm slug={content.slug} lang={lang} customFields={content.customFields || []} calculatorType={content.compute?.calculatorType} />
-        </div>
-      </section>
-
-      {/* Static Article content & On This Page table of contents commented out for all calculators.
-          To restore: uncomment the section below.
-      {content.contentMarkdown && (
-        <section aria-label={t("readArticle")} className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[230px_1fr]">
-          <aside className="hidden lg:block">
-            <div className="sticky top-24">
+      {/* "On this page" is a sticky sidebar on the left; heading, form and article share one aligned column on the right */}
+      <section className={`mx-auto grid max-w-7xl gap-10 px-4 pt-8 sm:px-6 lg:px-8 lg:pt-12 ${content.contentMarkdown ? "lg:grid-cols-[200px_minmax(0,1fr)]" : ""}`}>
+        {content.contentMarkdown && (
+          <aside className="hidden lg:block" aria-label={t("readArticle")}>
+            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pr-2">
               <Toc headings={headings} />
             </div>
           </aside>
-          <div className="panel min-w-0 p-6 sm:p-10">
-            <Article markdown={content.contentMarkdown} slugIndex={slugIndex} />
+        )}
+        <div className="min-w-0 space-y-10">
+          <header>
+            <nav aria-label="Breadcrumb" className="rise mb-6 flex flex-wrap items-center gap-1 text-sm text-haze">
+              <Link to={withLang(lang, "/calculators")} className="hover:text-star">
+                {t("navCalculators")}
+              </Link>
+              <ChevronRight size={14} />
+              <span className="text-mist" aria-current="page">
+                {content.hero?.h1?.split(/[:|–—]\s/)[0] || content.name}
+              </span>
+            </nav>
+            <div className="flex items-center gap-5">
+              <div className="rise shrink-0 [animation-delay:60ms]">
+                <IconBadge name={look.icon} hue={look.hue} size={56} />
+              </div>
+              <h1 className="rise font-display text-[2.1rem] font-semibold leading-[1.1] tracking-tight text-star [animation-delay:120ms] sm:text-5xl">{content.hero?.h1 || content.name}</h1>
+            </div>
+            {content.hero?.subtitle && <p className="rise mt-5 max-w-3xl text-lg leading-relaxed text-mist [animation-delay:180ms]">{content.hero.subtitle}</p>}
+          </header>
+          <div className="rise [animation-delay:160ms]">
+            {content.formMode === "matching" && content.matchForm ? (
+              <MatchingForm slug={content.slug} lang={lang} match={content.matchForm} />
+            ) : content.forms?.length ? (
+              <DynamicForm slug={content.slug} lang={lang} forms={content.forms} />
+            ) : (
+              <CalculatorForm slug={content.slug} lang={lang} customFields={content.customFields || []} calculatorType={content.compute?.calculatorType} />
+            )}
           </div>
-        </section>
-      )}
-      */}
+          {content.contentMarkdown && (
+            <div className="panel min-w-0 p-6 sm:p-10">
+              <Article markdown={content.contentMarkdown} slugIndex={slugIndex} />
+            </div>
+          )}
+        </div>
+      </section>
 
-      {/* Static FAQs section commented out for all calculators.
-          To restore: uncomment the section below.
       {content.faqs?.length > 0 && (
-        <section className="mx-auto mt-20 max-w-3xl px-4 sm:px-6" aria-labelledby="faq">
+        <section className="mx-auto mt-20 max-w-7xl px-4 sm:px-6 lg:px-8" aria-labelledby="faq">
           <Reveal>
             <h2 id="faq" className="mb-8 text-center font-display text-3xl font-semibold text-star">
               {t("faqTitle")}
@@ -138,11 +145,11 @@ export default function CalculatorPage({ loaderData }: Route.ComponentProps) {
           <Faqs faqs={content.faqs} />
         </section>
       )}
-      */}
+
 
       {/* Try next section commented out. To restore: uncomment below.
       {related.length > 0 && (
-        <section className="mx-auto mt-20 max-w-6xl px-4 sm:px-6" aria-labelledby="related">
+        <section className="mx-auto mt-20 max-w-7xl px-4 sm:px-6 lg:px-8" aria-labelledby="related">
           <h2 id="related" className="mb-6 font-display text-2xl font-semibold text-star">
             {t("related")}
           </h2>

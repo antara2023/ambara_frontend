@@ -245,7 +245,7 @@ export default function BlogIndex({ loaderData }: Route.ComponentProps) {
   return (
     <div className="relative min-h-screen py-10 sm:py-16">
       {/* Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="mx-auto mb-8 max-w-6xl px-4 sm:px-6">
+      <nav aria-label="Breadcrumb" className="mx-auto mb-8 max-w-7xl px-4 sm:px-6 lg:px-8">
         <ol className="flex items-center gap-2 text-xs text-mist sm:text-sm">
           <li>
             <Link to={withLang(lang, "/")} className="hover:text-star">
@@ -346,7 +346,7 @@ export default function BlogIndex({ loaderData }: Route.ComponentProps) {
       </header>
 
       {/* Main Content Area */}
-      <main className="mx-auto mt-12 max-w-6xl px-4 sm:px-6">
+      <main className="mx-auto mt-12 max-w-7xl px-4 sm:px-6 lg:px-8">
         {loaderData.posts.length > 0 ? (
           <>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

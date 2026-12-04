@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarHeart, RotateCw } from "lucide-react";
 import type { Route } from "./+types/result";
 import { fetchCalculator } from "~/lib/api.server";
 import { isCompleteBirth, paramsToBirth } from "~/lib/birth";
+import { matchToForms, peopleNeeds } from "~/lib/forms";
 import { useT } from "~/lib/i18n";
 import { langFromRequest, withLang } from "~/lib/lang";
 import { mapCalculatorResultToBlocks } from "~/lib/result/mapBlocks";
@@ -28,7 +29,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const search = new URL(request.url).search;
   return {
     lang,
-    calc: { slug: content.slug, calculatorId: content.calculatorId, name: content.name, title: content.hero?.h1 || content.name, type: content.compute?.calculatorType },
+    calc: { slug: content.slug, calculatorId: content.calculatorId, name: content.name, title: content.hero?.h1 || content.name, type: content.compute?.calculatorType, forms: content.formMode === "matching" && content.matchForm ? matchToForms(content.matchForm) : content.forms || [] },
     questions: (content.customFields || []).map((f) => ({ name: f.name, label: f.label })),
     alternate: { en: lang === "en" ? self + search : other && other + search, hi: lang === "hi" ? self + search : other && other + search },
   };
@@ -45,21 +46,29 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
   const t = useT();
   const [params] = useSearchParams();
   const { birth, partner, answers } = useMemo(() => paramsToBirth(params), [params]);
-  const needs = FORM_NEEDS[formOf(calc.type)];
-  const complete = isCompleteBirth(birth, needs) && (!needs.partner || (!!partner && isCompleteBirth(partner, needs)));
+  // Admin-built forms decide what was asked; otherwise the calculator type does
+  const dyn = calc.forms.length > 0;
+  const people = dyn ? peopleNeeds(calc.forms) : [];
+  const none = { name: false, time: false, place: false };
+  const needs = dyn ? { time: !!people[0]?.time, place: !!people[0]?.place, partner: people.length > 1 } : FORM_NEEDS[formOf(calc.type)];
+  const complete = dyn
+    ? isCompleteBirth(birth, people[0] ?? none) && (!needs.partner || (!!partner && isCompleteBirth(partner, people[1] ?? none)))
+    : isCompleteBirth(birth, needs) && (!needs.partner || (!!partner && isCompleteBirth(partner, needs)));
   const formPath = withLang(lang, `/calculators/${calc.slug}`);
 
+  // Admin-built forms already send empty values for what they did not ask
+  const keep = (v: string, asked: boolean) => (dyn || asked ? v : "");
   const args = {
     slug: calc.slug,
     body: {
       userName: birth.name,
       userGender: birth.gender,
       userDob: birth.dob,
-      userTob: needs.time ? birth.tob : "",
-      userPob: needs.place ? birth.place : "",
+      userTob: keep(birth.tob, needs.time),
+      userPob: keep(birth.place, needs.place),
       lang,
       ...(needs.partner && partner
-        ? { partner: { name: partner.name, gender: partner.gender, dob: partner.dob, tob: needs.time ? partner.tob : "", pob: needs.place ? partner.place : "" } }
+        ? { partner: { name: partner.name, gender: partner.gender, dob: partner.dob, tob: keep(partner.tob, needs.time), pob: keep(partner.place, needs.place) } }
         : {}),
       ...(Object.keys(answers).length ? { customAnswers: answers } : {}),
     },
@@ -76,7 +85,7 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
   const karaka = calc.type === "charaKarakas" && data?.result?.all?.length ? { primary: data.result.primary as KarakaRank, all: data.result.all } : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:pt-12">
+    <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-12">
       {/* Back button (icon only) and the title in one row; the empty column on the right keeps the title centred */}
       <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3">
         <Link
