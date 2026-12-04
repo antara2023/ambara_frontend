@@ -15,7 +15,22 @@ export type BirthFieldKey = "name" | "gender" | "dob" | "tob" | "pob";
 export type FormDef = { id: string; title: string; subtitle: string; fields: BirthFieldKey[]; questions: CustomField[] };
 
 /** Kundli-matching form: one step, two people side by side asked the same fields; the questions are asked once. */
-export type MatchForm = { title: string; subtitle: string; person1Title: string; person2Title: string; buttonLabel: string; fields: BirthFieldKey[]; questions: CustomField[] };
+/** The message for a range of Ashtakoot scores (0-36). It runs from `from` up to the next band's `from` (the last one to 36). */
+export type MatchBand = { from: number; headline: string; subline: string; description: string; working: string; careful: string; suggestion: string };
+
+export type MatchForm = {
+  title: string;
+  subtitle: string;
+  person1Title: string;
+  person2Title: string;
+  buttonLabel: string;
+  fields: BirthFieldKey[];
+  questions: CustomField[];
+  /** Text shown above the result */
+  intro: string;
+  /** Messages by score range, lowest first; the first starts at 0 */
+  bands: MatchBand[];
+};
 
 export type Faq = { question: string; answer: string };
 
@@ -77,10 +92,21 @@ export type KarakaRank = {
   isRetro: boolean;
 };
 
+export type MatchKoota = { key: string; name: string; boy: string; girl: string; points: number; max: number; description: string };
+export type MatchResult = {
+  score: number;
+  max: number;
+  kootas: MatchKoota[];
+  intro: string;
+  band: { index: number; count: number; from: number; to: number; headline: string; subline: string; description: string; working: string; careful: string; suggestion: string } | null;
+  people: { name: string; approxTime: boolean }[];
+};
+
 export type CalculatorResult = {
   calculator: { calculatorId: string; slug: string; name: string; lang: Lang; calculatorType?: string };
-  result: { primary: unknown; all: KarakaRank[] };
-  analysis: Record<string, unknown>;
+  result: { primary: unknown; all: KarakaRank[]; match?: MatchResult };
+  /** null for Kundli matching: its words come from the calculator's score ranges, not the AI */
+  analysis: Record<string, unknown> | null;
   cached: boolean;
 };
 

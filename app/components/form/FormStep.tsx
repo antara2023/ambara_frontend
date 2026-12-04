@@ -43,7 +43,7 @@ export function FormStepFields({
           case "name":
             return (
               <Field key={k} id={`${prefix}-name`} label={t("name")} error={errors.name} className={wide}>
-                {(a) => <input {...a} className="field" value={birth.name} maxLength={100} autoComplete="name" placeholder={t("namePh")} onChange={(e) => set("name", e.target.value)} />}
+                {(a) => <input {...a} className="field" value={birth.name} maxLength={100} autoComplete={compact ? "off" : "name"} placeholder={t("namePh")} onChange={(e) => set("name", e.target.value)} />}
               </Field>
             );
           case "gender":

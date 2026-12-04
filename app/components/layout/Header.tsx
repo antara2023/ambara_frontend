@@ -69,6 +69,7 @@ export function Header() {
   const section = stripLang(pathname);
   const nav = [
     { to: withLang(lang, "/"), label: t("navHome"), active: section === "/" || section === "" },
+    { to: withLang(lang, "/kundli-matching"), label: t("navKundli"), active: section.startsWith("/kundli-matching") },
     { to: withLang(lang, "/calculators"), label: t("navCalculators"), active: section === "/calculators" || section.startsWith("/calculators/") },
     // Life questions hidden for now. To restore: uncomment the next line.
     // { to: withLang(lang, `/tools/${TOOLS[0].slug}`), label: t("navTools"), active: section.startsWith("/tools/") },

@@ -2,7 +2,7 @@
 import { isFutureDob, isValidDob } from "./birth";
 import { translate } from "./i18n";
 import { FORM_NEEDS, formOf } from "./western";
-import type { BirthDetails, BirthFieldKey, CustomField, FormDef, Lang, MatchForm } from "./types";
+import type { BirthDetails, BirthFieldKey, CustomField, FormDef, Lang, MatchBand, MatchForm } from "./types";
 
 export const BIRTH_FIELDS: { key: BirthFieldKey; label: string }[] = [
   { key: "name", label: "Full name" },
@@ -68,15 +68,74 @@ export const legacyToForms = (type: string | undefined, questions: CustomField[]
   return forms;
 };
 
-/** Starting text of a new Kundli-matching form (all editable). */
+/** Birth details the matching provider needs for each person (the place gives its coordinates and time zone). */
+export const MATCH_REQUIRED: BirthFieldKey[] = ["dob", "tob", "pob"];
+
+/** The score the matching provider (Ashtakoot) gives is out of 36. */
+export const MATCH_MAX_SCORE = 36;
+
+export const DEFAULT_MATCH_INTRO = `This match has been calculated using your names, going by the traditional method of identifying Moon sign (Rashi) from the first sound of a name — a technique astrologers have used for centuries when exact birth details aren't on hand. It gives you a solid first read on compatibility. For a more precise score, including checks like Mangal Dosha and Nadi Dosha, a full Kundli match with date, time, and place of birth will get you there.`;
+
+/** Starting messages for the four score ranges (0-18, 18-25, 25-33, 33-36). Everything is editable in the admin. */
+export const defaultMatchBands = (): MatchBand[] => [
+  {
+    from: 0,
+    headline: `This Match Needs Some Honest Thought`,
+    subline: `Your names point to some real differences in temperament and outlook — worth understanding before you go further.`,
+    description: `Your score suggests there are noticeable gaps across a few of the eight compatibility factors astrology looks at — things like mental wavelength, temperament, or how easily the two of you might gel as a couple over time. This doesn't mean your relationship can't work. It means you may naturally approach things differently, and that's something worth knowing rather than ignoring.
+
+Since your score is based on names rather than full birth charts, think of it as an early signal, not a final verdict. A complete Kundli match with both your birth details will tell you exactly which areas are mismatched and whether there are remedies that can help.`,
+    working: `Even at your score, some koota points are usually still present. No match is a flat zero, and plenty of couples with average-to-low traditional scores build strong, lasting relationships through communication and effort. Your number is a guide, not a sentence.`,
+    careful: `Pay attention to how you both handle disagreements, family expectations, and long-term life goals. These are often the areas your score is hinting at.`,
+    suggestion: `Don't make a big decision based on this score alone. Get your full Kundli Matching done with accurate birth details — it'll show you exactly where the friction is and whether astrological remedies can ease it.`,
+  },
+  {
+    from: 18,
+    headline: `An Average Match — and That's More Common Than You Think`,
+    subline: `A workable match with a few areas that could use some give and take.`,
+    description: `This is actually the most common score range in real-life matches, so there's no need to panic. Your score suggests a fair foundation between you two, with a few of the eight koota factors not fully aligning.
+
+In practice, this usually plays out as good everyday compatibility with occasional friction in areas like mindset, family adjustment, or pace of decision-making. Plenty of happy, long-married couples sit comfortably in this range. What matters more than the number itself is how willing both of you are to understand and adjust to each other.`,
+    working: `Basic compatibility — the kind that supports daily life, physical connection, and general ease of being together — usually shows up well at your score.`,
+    careful: `Mental temperament or family-related koota factors are the ones most likely to be a little off for you. Small, recurring disagreements are common here.`,
+    suggestion: `Your score is a reasonable starting point, but it's still based on names. A full Kundli match using exact birth details will tell you precisely which factors are weaker and give you a much sharper picture before you commit to anything major.`,
+  },
+  {
+    from: 25,
+    headline: `A Good, Promising Match`,
+    subline: `Your names suggest strong alignment across most of the key compatibility factors.`,
+    description: `Your score is considered favourable in traditional Vedic matching — most of the eight koota factors are working in your favour. It points to good emotional understanding, similar values, and a relationship that's likely to feel comfortable rather than constantly effortful.
+
+This is generally seen as a solid green light for moving forward, whether that's a relationship or marriage conversation. That said, since this is based on names rather than full charts, the finer details — like specific dosha checks — haven't been looked at for you yet.`,
+    working: `Emotional connection, mutual respect, and family compatibility tend to be strong points for you at this score. Couples in this range often describe their relationship as "easy" rather than "hard work."`,
+    careful: `Even your good match likely has one or two minor friction points, often around finances, career priorities, or daily habits. Nothing dramatic, just worth a conversation.`,
+    suggestion: `This is a good sign for you. To be fully confident, especially before a wedding, get the full Kundli Matching done with exact birth details — it'll confirm this score and rule out anything like Mangal Dosha that a name-based check can't catch.`,
+  },
+  {
+    from: 33,
+    headline: `An Excellent, Rare Match`,
+    subline: `This is about as compatible as it gets on the traditional Vedic scale — a genuinely strong connection.`,
+    description: `Your score is considered exceptional in Vedic astrology, and it's not common. It suggests deep alignment across temperament, mental wavelength, emotional needs, and family harmony — the kind of compatibility that astrologers traditionally regard as ideal for a long-term relationship or marriage.
+
+This is a genuinely good sign for you. Even so, a name-based score has its limits, and certain critical checks — like Mangal Dosha and Nadi Dosha — can only be properly assessed with your exact birth date, time, and place.`,
+    working: `Strong emotional and mental harmony, shared values, and a natural ease between you two. Your score usually reflects a relationship that feels steady rather than turbulent.`,
+    careful: `No score, however high, replaces real communication and effort. Don't let a great number make you complacent — your relationship still needs attention.`,
+    suggestion: `This is a wonderful starting point for you. Before any major decision like marriage, confirm it with a full Kundli Matching report using complete birth details — it's the only way to fully rule out doshas and get your verified compatibility score.`,
+  },
+];
+
+/** Starting text of a new Kundli-matching form (all editable). Date, time and place of birth are already added because the
+ *  matching provider needs them for both people. */
 export const defaultMatchForm = (lang: Lang): MatchForm => ({
   title: translate(lang, "formTitle"),
   subtitle: translate(lang, "formSubtitle"),
   person1Title: "Person 1 (Boy)",
   person2Title: "Person 2 (Girl)",
   buttonLabel: "Match Kundli",
-  fields: [],
+  fields: ["name", "dob", "tob", "pob"],
   questions: [],
+  intro: DEFAULT_MATCH_INTRO,
+  bands: defaultMatchBands(),
 });
 
 /** The matching form as two person forms, which is what the result page and the validation work with. */
@@ -84,3 +143,6 @@ export const matchToForms = (m: MatchForm): FormDef[] => [
   { id: "m1", title: m.person1Title, subtitle: "", fields: m.fields, questions: [] },
   { id: "m2", title: m.person2Title, subtitle: "", fields: m.fields, questions: m.questions },
 ];
+
+/** The one calculator that powers the /kundli-matching page. */
+export const KUNDLI_SLUG = "kundli-matching";

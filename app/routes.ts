@@ -10,6 +10,9 @@ export default [
   layout("routes/site-layout.tsx", [
     index("routes/home.tsx", { id: "en-home" }),
     route("hi", "routes/home.tsx", { id: "hi-home" }),
+    // Kundli matching is its own section (not part of Calculators): its calculator has the slug "kundli-matching"
+    ...localized("kundli-matching", "routes/calculator.tsx", "kundli-matching"),
+    ...localized("kundli-matching/result", "routes/result.tsx", "kundli-matching-result"),
     ...localized("calculators", "routes/calculators.tsx", "calculators"),
     ...localized("calculators/love-calculator", "routes/love-calculator.tsx", "love-calculator"),
     ...localized("calculators/:slug", "routes/calculator.tsx", "calculator"),
@@ -24,6 +27,7 @@ export default [
   route("admin/login", "routes/admin/login.tsx"),
   layout("routes/admin/layout.tsx", [
     route("admin", "routes/admin/calculators.tsx"),
+    route("admin/kundli-matching", "routes/admin/edit.tsx", { id: "admin-kundli" }),
     route("admin/calculators/new", "routes/admin/edit.tsx", { id: "admin-new" }),
     route("admin/calculators/:calculatorId", "routes/admin/edit.tsx", { id: "admin-edit" }),
   ]),

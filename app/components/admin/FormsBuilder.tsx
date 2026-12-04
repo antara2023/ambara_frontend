@@ -133,13 +133,14 @@ export function FormsBuilder({
 }
 
 /** Birth details: the ones still available (click + to add) and the ones in the form, in order, with remove. */
-export function FieldPicker({ form, onChange }: { form: FormDef; onChange: (f: FormDef) => void }) {
-  const left = BIRTH_FIELDS.filter((b) => !form.fields.includes(b.key));
+/** `required`: fields that must stay in the form (shown with a Required tag and no remove button). `hide`: fields not offered. */
+export function FieldPicker({ form, onChange, required = [], hide = [], hint }: { form: FormDef; onChange: (f: FormDef) => void; required?: BirthFieldKey[]; hide?: BirthFieldKey[]; hint?: string }) {
+  const left = BIRTH_FIELDS.filter((b) => !form.fields.includes(b.key) && !hide.includes(b.key));
   const set = (fields: BirthFieldKey[]) => onChange({ ...form, fields });
   return (
     <div>
       <h4 className="mb-1 text-sm font-semibold text-star">Birth details</h4>
-      <p className="mb-3 text-xs text-haze">Click + to add a field to this form. The date of birth is needed in every form that asks for birth details.</p>
+      <p className="mb-3 text-xs text-haze">{hint ?? "Click + to add a field to this form. The date of birth is needed in every form that asks for birth details."}</p>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Fields you can add">
         {left.map((b) => (
@@ -158,7 +159,10 @@ export function FieldPicker({ form, onChange }: { form: FormDef; onChange: (f: F
         <ul className="mt-3 grid gap-2">
           {form.fields.map((k, i) => (
             <li key={k} className="flex items-center justify-between gap-2 rounded-xl border border-fg/10 bg-fg/[0.03] px-3 py-2">
-              <span className="text-sm font-semibold text-star">{fieldLabel(k)}</span>
+              <span className="flex items-center gap-2 text-sm font-semibold text-star">
+                {fieldLabel(k)}
+                {required.includes(k) && <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[0.68rem] font-semibold text-gold">Required</span>}
+              </span>
               <span className="flex gap-1">
                 <button type="button" className="btn-ghost !p-1.5" disabled={i === 0} onClick={() => set(move(form.fields, i, -1))} aria-label={`Move ${fieldLabel(k)} up`}>
                   <ArrowUp size={13} />
@@ -166,9 +170,11 @@ export function FieldPicker({ form, onChange }: { form: FormDef; onChange: (f: F
                 <button type="button" className="btn-ghost !p-1.5" disabled={i === form.fields.length - 1} onClick={() => set(move(form.fields, i, 1))} aria-label={`Move ${fieldLabel(k)} down`}>
                   <ArrowDown size={13} />
                 </button>
-                <button type="button" className="btn-ghost !p-1.5 text-ember" onClick={() => set(form.fields.filter((x) => x !== k))} aria-label={`Remove ${fieldLabel(k)}`}>
-                  <X size={13} />
-                </button>
+                {!required.includes(k) && (
+                  <button type="button" className="btn-ghost !p-1.5 text-ember" onClick={() => set(form.fields.filter((x) => x !== k))} aria-label={`Remove ${fieldLabel(k)}`}>
+                    <X size={13} />
+                  </button>
+                )}
               </span>
             </li>
           ))}
