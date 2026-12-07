@@ -74,7 +74,7 @@ export function Header() {
     // Life questions hidden for now. To restore: uncomment the next line.
     // { to: withLang(lang, `/tools/${TOOLS[0].slug}`), label: t("navTools"), active: section.startsWith("/tools/") },
     // Blogs hidden for now. To restore: uncomment the next line (and the Blogs column in Footer.tsx).
-    // { to: withLang(lang, "/blogs"), label: t("navBlog"), active: section === "/blogs" || section.startsWith("/blogs") || section.startsWith("/blog/") },
+    // { to: withLang(lang, "/blog"), label: t("navBlog"), active: section === "/blog" || section.startsWith("/blog/") },
     // Sarkari Naukri nav item hidden for now. To restore: uncomment the next line.
     // { to: `${withLang(lang, "/calculators")}#sarkari`, label: t("navSarkari"), active: false },
   ];

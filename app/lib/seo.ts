@@ -54,6 +54,7 @@ export function seo({ env, lang, title, description, path, alternatePath, noinde
   const shareImage = absolute(image || "/og/default.png", site);
   tags.push(
     { property: "og:image", content: shareImage },
+    { property: "og:image:secure_url", content: shareImage },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
     { property: "og:image:alt", content: imageAlt || fullTitle },

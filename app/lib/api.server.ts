@@ -58,7 +58,9 @@ async function get<T>(path: string): Promise<T> {
   }
   const body = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !body?.success) {
-    throw data({ message: body?.message || "Something went wrong." }, { status: res.status === 404 || res.status === 410 ? res.status : res.status === 429 ? 503 : 502 }); // 503 = "try again later" to search engines
+    // 503 = "try again later" to search engines (used when the backend is rate limiting)
+    const status = res.status === 404 || res.status === 410 ? res.status : res.status === 429 ? 503 : 502;
+    throw data({ message: body?.message || "Something went wrong." }, { status });
   }
   return body.data;
 }

@@ -23,7 +23,9 @@ export default [
     ...localized("calculators/:slug", "routes/calculator.tsx", "calculator"),
     ...localized("calculators/:slug/result", "routes/result.tsx", "result"),
     ...localized("tools/:tool", "routes/tool.tsx", "tool"),
-    ...localized("blogs", "routes/blog.tsx", "blog"),
+    ...localized("blog", "routes/blog.tsx", "blog"),
+    ...localized("blog/page/:page", "routes/blog.tsx", "blog-page"),
+    ...localized("blogs", "routes/blogs-redirect.tsx", "blogs-redirect"),
     ...localized("blog/:slug", "routes/blog-post.tsx", "blog-post"),
     // Lumi chat (English only for now)
     route("lumi", "routes/lumi.tsx", { id: "en-lumi" }),
@@ -37,9 +39,6 @@ export default [
     route("admin/calculators/new", "routes/admin/edit.tsx", { id: "admin-new" }),
     route("admin/calculators/:calculatorId", "routes/admin/edit.tsx", { id: "admin-edit" }),
   ]),
-
-  // Old blog list address -> /blogs (posts stay at /blog/:slug)
-  ...localized("blog", "routes/blog-redirect.ts", "blog-old"),
 
   // Sitemap index + one file per section (SECTIONS in lib/sitemap.server.ts)
   route("sitemap.xml", "routes/sitemap.ts"),

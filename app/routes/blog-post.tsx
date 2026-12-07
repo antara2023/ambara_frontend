@@ -49,6 +49,9 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   // Prefer Rank Math's exact compiled SEO tags if available
   const title = rankMath?.title || `${post.title} | Ambara`;
   const description = rankMath?.description || post.excerptText;
+  const fallbackContentImage = post.contentHtml?.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1];
+  const image = rankMath?.ogImage || post.featuredMedia?.url || fallbackContentImage;
+  const imageAlt = post.featuredMedia?.alt || post.title;
 
   const baseTags = seo({
     env,
@@ -58,9 +61,9 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
     path: `/blog/${post.slug}`,
     title,
     description,
-    // Same order as Vedaz: the post's own picture, then the SEO plugin's, then the default image
-    image: post.featuredMedia?.url || rankMath?.ogImage || undefined,
-    imageAlt: post.featuredMedia?.alt || post.title,
+    // The SEO plugin's picture, then the post's own, then the first one in the text; else the default image
+    image,
+    imageAlt,
     ogType: "article",
     article: { publishedTime: post.date, modifiedTime: post.modified, author: post.author?.name, section: post.categories?.[0]?.name },
     // BlogPosting schema, as on Vedaz (Rank Math's own schema, added below, is kept as well)
@@ -74,14 +77,14 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
         datePublished: post.date,
         dateModified: post.modified || post.date,
         mainEntityOfPage: `${env?.siteUrl || ""}/blog/${post.slug}`,
-        ...(post.featuredMedia?.url || rankMath?.ogImage ? { image: post.featuredMedia?.url || rankMath?.ogImage } : {}),
+        ...(image ? { image } : {}),
         ...(post.categories?.[0] ? { articleSection: post.categories[0].name } : {}),
         ...(post.readingTimeMinutes ? { timeRequired: `PT${post.readingTimeMinutes}M` } : {}),
       },
     ],
     breadcrumbs: [
       { name: "Ambara", path: "/" },
-      { name: "Blogs", path: "/blogs" },
+      { name: "Blog", path: "/blog" },
       { name: post.title, path: `/blog/${post.slug}` },
     ],
   });
@@ -142,8 +145,8 @@ export default function BlogPostRoute({ loaderData }: Route.ComponentProps) {
           </li>
           <ChevronRight size={14} className="text-haze" />
           <li>
-            <Link to={withLang(lang, "/blogs")} className="hover:text-star">
-              {isHi ? "ब्लॉग" : "Blogs"}
+            <Link to={withLang(lang, "/blog")} className="hover:text-star">
+              {isHi ? "ब्लॉग" : "Blog"}
             </Link>
           </li>
           <ChevronRight size={14} className="text-haze" />
@@ -155,48 +158,25 @@ export default function BlogPostRoute({ loaderData }: Route.ComponentProps) {
 
       {/* Article Header */}
       <header className="mx-auto max-w-3xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-center gap-3">
-          {primaryCat && (
-            <span className="rounded-full bg-pink-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300 border border-pink-500/20">
-              {primaryCat.name}
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1.5 text-xs text-mist">
-            <Calendar size={13} className="text-haze" />
-            <time dateTime={post.date}>{formatWpDate(post.date)}</time>
-          </span>
-          <span className="text-haze">•</span>
-          <span className="inline-flex items-center gap-1.5 text-xs text-mist">
-            <Clock size={13} className="text-haze" />
-            <span>{post.readingTimeMinutes} min read</span>
-          </span>
-        </div>
-
-        <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-star sm:text-4xl md:text-5xl leading-tight">
-          {post.title}
-        </h1>
-
-        {/* Author Bio Bar */}
-        <div className="mt-6 flex items-center justify-between border-y border-white/10 py-4">
-          <div className="flex items-center gap-3">
-            {post.author.avatar ? (
-              <img
-                src={post.author.avatar}
-                alt={post.author.name}
-                className="h-10 w-10 rounded-full object-cover border border-white/10"
-              />
-            ) : (
-              <div className="grid h-10 w-10 place-items-center rounded-full bg-pink-500/10 font-bold text-pink-300">
-                <User size={18} />
-              </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {primaryCat && (
+              <span className="rounded-full bg-rose/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-rose border border-rose/25">
+                {primaryCat.name}
+              </span>
             )}
-            <div>
-              <p className="text-sm font-semibold text-star">{post.author.name}</p>
-              <p className="text-xs text-mist">Ambara Astrological Contributor</p>
-            </div>
+            <span className="inline-flex items-center gap-1.5 text-xs text-mist">
+              <Calendar size={13} className="text-haze" />
+              <time dateTime={post.date}>{formatWpDate(post.date)}</time>
+            </span>
+            <span className="text-haze">•</span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-mist">
+              <Clock size={13} className="text-haze" />
+              <span>{post.readingTimeMinutes} min read</span>
+            </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               onClick={handleCopyLink}
               title="Copy link"
@@ -215,12 +195,38 @@ export default function BlogPostRoute({ loaderData }: Route.ComponentProps) {
             </button>
           </div>
         </div>
+
+        <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-star sm:text-4xl md:text-5xl leading-tight">
+          {post.title}
+        </h1>
+
+        {/* Author Bio Bar hidden (share buttons moved to metadata row above). To restore: uncomment below.
+        <div className="mt-6 flex items-center justify-between border-y border-white/10 py-4">
+          <div className="flex items-center gap-3">
+            {post.author.avatar ? (
+              <img
+                src={post.author.avatar}
+                alt={post.author.name}
+                className="h-10 w-10 rounded-full object-cover border border-white/10"
+              />
+            ) : (
+              <div className="grid h-10 w-10 place-items-center rounded-full bg-pink-500/10 font-bold text-pink-300">
+                <User size={18} />
+              </div>
+            )}
+            <div>
+              <p className="text-sm font-semibold text-star">{post.author.name}</p>
+              <p className="text-xs text-mist">Ambara Astrological Contributor</p>
+            </div>
+          </div>
+        </div>
+        */}
       </header>
 
       {/* Featured Media */}
       {post.featuredMedia && (
         <div className="mx-auto mt-8 max-w-4xl px-4 sm:px-6">
-          <div className="overflow-hidden rounded-3xl border border-white/10 shadow-2xl shadow-pink-950/20">
+          <div className="overflow-hidden rounded-3xl border border-fg/10 shadow-2xl shadow-pink-950/20">
             <img
               src={post.featuredMedia.url}
               alt={post.featuredMedia.alt}
@@ -233,14 +239,14 @@ export default function BlogPostRoute({ loaderData }: Route.ComponentProps) {
       {/* Main Post Content */}
       <main className="mx-auto mt-10 max-w-3xl px-4 sm:px-6">
         <div
-          className="prose prose-invert prose-pink max-w-none text-base leading-relaxed text-mist [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-star [&_h2]:mt-10 [&_h2]:mb-4 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-star [&_h3]:mt-8 [&_h3]:mb-3 [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1.5 [&_blockquote]:border-l-4 [&_blockquote]:border-pink-500 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-pink-200 [&_blockquote]:bg-pink-500/5 [&_blockquote]:py-2 [&_blockquote]:rounded-r-xl [&_a]:text-pink-400 [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-pink-300 [&_table]:w-full [&_table]:my-6 [&_th]:border [&_th]:border-white/10 [&_th]:p-3 [&_th]:bg-white/5 [&_th]:text-star [&_td]:border [&_td]:border-white/10 [&_td]:p-3 [&_img]:rounded-2xl [&_img]:my-6"
+          className="prose prose-pink max-w-none text-base leading-relaxed text-mist [&_strong]:font-semibold [&_strong]:text-star [&_b]:font-semibold [&_b]:text-star [&_h1]:font-display [&_h1]:text-star [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-star [&_h2]:mt-10 [&_h2]:mb-4 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-star [&_h3]:mt-8 [&_h3]:mb-3 [&_h4]:font-display [&_h4]:text-star [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1.5 [&_blockquote]:border-l-4 [&_blockquote]:border-rose [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-star [&_blockquote]:bg-rose/5 [&_blockquote]:py-2 [&_blockquote]:rounded-r-xl [&_a]:text-rose [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:opacity-80 [&_code]:rounded [&_code]:bg-fg/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-star [&_table]:w-full [&_table]:my-6 [&_th]:border [&_th]:border-fg/15 [&_th]:p-3 [&_th]:bg-fg/5 [&_th]:text-star [&_td]:border [&_td]:border-fg/15 [&_td]:p-3 [&_img]:rounded-2xl [&_img]:my-6"
           dangerouslySetInnerHTML={{ __html: post.contentHtml }}
         />
 
         {/* Share & Action Bar */}
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-8">
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-fg/10 pt-8">
           <Link
-            to={withLang(lang, "/blogs")}
+            to={withLang(lang, "/blog")}
             className="inline-flex items-center gap-2 text-xs font-semibold text-mist hover:text-star transition"
           >
             <ArrowLeft size={14} />
@@ -266,8 +272,8 @@ export default function BlogPostRoute({ loaderData }: Route.ComponentProps) {
         </div>
 
         {/* Explore Calculators Callout Banner */}
-        <div className="mt-12 rounded-3xl border border-pink-500/30 bg-gradient-to-br from-pink-950/20 via-night to-amber-950/20 p-6 sm:p-8 backdrop-blur-xl">
-          <div className="flex items-center gap-2.5 text-pink-300">
+        <div className="mt-12 rounded-3xl border border-rose/30 bg-gradient-to-br from-rose/10 via-night to-gold/10 p-6 sm:p-8 backdrop-blur-xl">
+          <div className="flex items-center gap-2.5 text-rose">
             <Sparkles size={20} />
             <h3 className="font-display text-lg font-bold text-star sm:text-xl">
               Calculate Your Own Celestial Alignments

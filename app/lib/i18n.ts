@@ -161,6 +161,8 @@ const STRINGS = {
 
   notFoundTitle: { en: "This page drifted out of orbit", hi: "यह पेज कक्षा से बाहर चला गया" },
   notFoundText: { en: "The page you're looking for doesn't exist or has moved.", hi: "आप जो पेज खोज रहे हैं वह मौजूद नहीं है या हटा दिया गया है।" },
+  goneTitle: { en: "This calculator is currently unavailable", hi: "यह कैलकुलेटर अभी उपलब्ध नहीं है" },
+  goneText: { en: "This page has been removed or hidden.", hi: "यह पेज हटा दिया गया है या छिपा दिया गया है।" },
   goHome: { en: "Back to calculators", hi: "कैलकुलेटर पर वापस जाएं" },
   errorTitle: { en: "Something went wrong", hi: "कुछ गलत हो गया" },
   pageError: { en: "Something went wrong on this page. Please refresh or try again.", hi: "इस पेज पर कुछ गलत हो गया। कृपया रीफ़्रेश करें या फिर से कोशिश करें।" },

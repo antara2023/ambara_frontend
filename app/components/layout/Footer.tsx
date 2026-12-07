@@ -39,7 +39,7 @@ export function Footer() {
           <p className="eyebrow mb-4">{t("navBlog")}</p>
           <ul className="space-y-2.5 text-sm">
             <li>
-              <Link className="font-semibold text-pink-400 hover:text-pink-300" to={withLang(lang, "/blogs")}>{t("navBlog")}</Link>
+              <Link className="font-semibold text-pink-400 hover:text-pink-300" to={withLang(lang, "/blog")}>{t("navBlog")}</Link>
             </li>
             <li className="pt-2">
               <p className="eyebrow mb-2">{t("navTools")}</p>

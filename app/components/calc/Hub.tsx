@@ -39,7 +39,9 @@ export function Hub({ list, matching, lang, sections = ["popular", "categories"]
     const all = hub.categories.flatMap((c) => c.items);
     return {
       calculators: all.filter((c) => matches(c, q)),
-      tools: TOOLS.filter((tool) => normalise(`${tool.title.en} ${tool.title.hi} ${tool.tag.en}`).includes(normalise(q))),
+      // The /tools/* pages are retired (410 Gone), so search does not offer them. To restore: use the filter below.
+      // tools: TOOLS.filter((tool) => normalise(`${tool.title.en} ${tool.title.hi} ${tool.tag.en}`).includes(normalise(q))),
+      tools: [] as typeof TOOLS,
     };
   }, [q, hub]);
 

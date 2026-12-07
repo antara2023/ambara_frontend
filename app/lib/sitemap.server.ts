@@ -6,7 +6,6 @@ import { fetchCalculatorList, loadMatchingList } from "./api.server";
 import { HIDDEN_IDS } from "./catalog";
 import { serverEnv } from "./env.server";
 import { kundliPage } from "./forms";
-import { TOOLS } from "./tools";
 import { fetchPosts } from "./wordpress.server";
 import type { CalculatorListItem, Lang } from "./types";
 
@@ -70,7 +69,7 @@ async function blogs(): Promise<Url[]> {
   // The blog list pages are listed only once there is something on them (empty ones are "noindex")
   const latest = day(newest(posts.map((p) => p.modified)));
   return [
-    ...pair("/blogs", "/hi/blogs", { lastmod: latest, changefreq: "daily", priority: "0.7" }),
+    ...pair("/blog", "/hi/blog",{ lastmod: latest, changefreq: "daily", priority: "0.7" }),
     ...posts.map((p): Url => ({ path: `/blog/${p.slug}`, lastmod: day(p.modified), changefreq: "monthly", priority: "0.6" })),
   ];
 }
@@ -80,7 +79,7 @@ const pages = (): Url[] => [
   ...pair("/calculators", "/hi/calculators", { changefreq: "weekly", priority: "0.9" }),
   ...pair("/calculators/love-calculator", "/hi/calculators/love-calculator", { changefreq: "monthly", priority: "0.8" }),
   ...pair("/lumi", undefined, { changefreq: "monthly", priority: "0.6" }),
-  ...TOOLS.flatMap((t) => pair(`/tools/${t.slug}`, `/hi/tools/${t.slug}`, { changefreq: "monthly", priority: "0.7" })),
+  // The /tools/* pages are retired (410 Gone), so they are not listed
 ];
 
 export function sectionUrls(section: Section): Promise<Url[]> | Url[] {
