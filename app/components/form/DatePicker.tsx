@@ -206,20 +206,20 @@ export function DatePicker({
             animate={{ opacity: pos ? 1 : 0, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.16 }}
-            className="z-[100] w-[19.5rem] max-w-[calc(100vw-1rem)] rounded-2xl border border-fg/10 bg-night p-3 shadow-2xl"
+            className="z-[100] w-[21rem] max-w-[calc(100vw-1rem)] rounded-2xl border border-fg/10 bg-night p-3 shadow-2xl"
           >
             <div className="mb-2 flex items-center gap-1.5">
               <button type="button" onClick={() => shiftMonth(-1)} disabled={!canPrev} aria-label={tx.prev} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-mist transition hover:bg-fg/10 hover:text-star disabled:opacity-30 disabled:hover:bg-transparent">
                 <ChevronLeft size={18} />
               </button>
-              <select aria-label={tx.month} value={m} onChange={(e) => setYM(y, Number(e.target.value))} className="field min-w-0 flex-1 !rounded-lg !py-1.5 !pl-2.5 text-sm font-semibold">
+              <select aria-label={tx.month} value={m} onChange={(e) => setYM(y, Number(e.target.value))} className="field min-w-0 flex-1 !rounded-lg !py-1.5 !pl-2.5 !pr-0 text-sm font-semibold">
                 {monthNames.map((n, i) => (
                   <option key={n} value={i} disabled={day(y, i + 1, 0) < min || day(y, i, 1) > today}>
                     {n}
                   </option>
                 ))}
               </select>
-              <select aria-label={tx.year} value={y} onChange={(e) => setYM(Number(e.target.value), m)} className="field !w-[5.2rem] shrink-0 !rounded-lg !py-1.5 !pl-2.5 text-sm font-semibold">
+              <select aria-label={tx.year} value={y} onChange={(e) => setYM(Number(e.target.value), m)} className="field !w-[5.6rem] shrink-0 !rounded-lg !py-1.5 !pl-2.5 !pr-0 text-sm font-semibold">
                 {years.map((yr) => (
                   <option key={yr} value={yr}>
                     {yr}

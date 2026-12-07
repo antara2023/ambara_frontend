@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Loader2, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { useAdminDeleteMutation, useAdminListQuery, useAdminUpdateMutation, errorMessage } from "~/store/api";
 import { useToast } from "~/components/ui/Toaster";
-import type { Lang } from "~/lib/types";
+import type { Lang, Listing } from "~/lib/types";
 
 export default function AdminCalculators() {
   const [lang, setLang] = useState<Lang | "">("en");
@@ -16,17 +16,16 @@ export default function AdminCalculators() {
   const [toDelete, setToDelete] = useState<{ calculatorId: string; lang: Lang; title: string } | null>(null);
   const toast = useToast();
 
-  const togglePopular = async (calculatorId: string, itemLang: Lang, currentGroup?: string) => {
-    const isPopular = currentGroup === "popular";
+  const togglePopular = async (calculatorId: string, itemLang: Lang, listing?: Listing) => {
+    const isPopular = listing?.group === "popular";
     const nextGroup = isPopular ? "" : "popular";
     try {
       await update({
         calculatorId,
         lang: itemLang,
         data: {
-          listing: {
-            group: nextGroup,
-          } as any,
+          // The whole listing is sent: the server replaces it, so sending only `group` would erase the other fields
+          listing: { ...listing, group: nextGroup } as Listing,
         },
       }).unwrap();
       toast.success(isPopular ? "Removed from Most Popular" : "Moved to Most Popular ⭐");
@@ -128,7 +127,7 @@ export default function AdminCalculators() {
                         <td className="px-5 py-3">
                           <button
                             type="button"
-                            onClick={() => togglePopular(c.calculatorId, c.lang, c.listing?.group)}
+                            onClick={() => togglePopular(c.calculatorId, c.lang, c.listing)}
                             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
                               isPopular
                                 ? "bg-amber-400/20 text-amber-300 border border-amber-400/40 hover:bg-amber-400/30"

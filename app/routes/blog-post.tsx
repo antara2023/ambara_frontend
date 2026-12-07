@@ -55,13 +55,33 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
 
   const baseTags = seo({
     env,
-    lang,
+    // Posts are written once, in English: /hi/blog/... points to that one address and declares no Hindi version
+    lang: "en",
+    alternatePath: { en: `/blog/${post.slug}`, hi: undefined },
     path: `/blog/${post.slug}`,
     title,
     description,
+    // The SEO plugin's picture, then the post's own, then the first one in the text; else the default image
     image,
     imageAlt,
     ogType: "article",
+    article: { publishedTime: post.date, modifiedTime: post.modified, author: post.author?.name, section: post.categories?.[0]?.name },
+    // BlogPosting schema, as on Vedaz (Rank Math's own schema, added below, is kept as well)
+    jsonLd: [
+      {
+        "@type": "BlogPosting",
+        headline: post.title,
+        description,
+        author: { "@type": "Person", name: post.author?.name || "Ambara Editorial Team" },
+        publisher: { "@type": "Organization", name: "Ambara", logo: { "@type": "ImageObject", url: `${env?.siteUrl || ""}/og/default.png` } },
+        datePublished: post.date,
+        dateModified: post.modified || post.date,
+        mainEntityOfPage: `${env?.siteUrl || ""}/blog/${post.slug}`,
+        ...(image ? { image } : {}),
+        ...(post.categories?.[0] ? { articleSection: post.categories[0].name } : {}),
+        ...(post.readingTimeMinutes ? { timeRequired: `PT${post.readingTimeMinutes}M` } : {}),
+      },
+    ],
     breadcrumbs: [
       { name: "Ambara", path: "/" },
       { name: "Blog", path: "/blog" },

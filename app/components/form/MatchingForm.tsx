@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Heart, Lock } from "lucide-react";
-import { birthToParams } from "~/lib/birth";
+import { Heart, Lightbulb, Lock } from "lucide-react";
+import { birthToParams, useEditPrefill } from "~/lib/birth";
 import { pickFields, validatePerson } from "~/lib/forms";
 import { useT } from "~/lib/i18n";
 import { withLang } from "~/lib/lang";
@@ -12,14 +12,16 @@ import { MatchingFields } from "./MatchingFields";
 
 /** Kundli-matching form: both people side by side on one page, then a single button. Person 1 is the visitor, person 2 the
  *  partner (that is how the backend reads a two-person request). */
-export function MatchingForm({ lang, match }: { lang: Lang; match: MatchForm }) {
+export function MatchingForm({ lang, match, resultPath = "/kundli-matching/result" }: { lang: Lang; match: MatchForm; resultPath?: string }) {
   const t = useT();
   const navigate = useNavigate();
   const toast = useToast();
 
-  const [people, setPeople] = useState<BirthDetails[]>([emptyBirth, emptyBirth]);
+  const edit = useEditPrefill();
+
+  const [people, setPeople] = useState<BirthDetails[]>([edit?.birth ?? emptyBirth, edit?.partner ?? emptyBirth]);
   const [errors, setErrors] = useState<BirthErrors[]>([{}, {}]);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>(edit?.answers ?? {});
   const [answerErrors, setAnswerErrors] = useState<Record<string, string>>({});
 
   const submit = (e: React.FormEvent) => {
@@ -34,10 +36,16 @@ export function MatchingForm({ lang, match }: { lang: Lang; match: MatchForm }) 
       return;
     }
     const [a, b] = people.map((p) => pickFields(p, match.fields));
-    navigate(`${withLang(lang, "/kundli-matching/result")}?${birthToParams(a, answers, b)}`);
+    navigate(`${withLang(lang, resultPath)}?${birthToParams(a, answers, b)}`);
   };
 
   return (
+    <div className="grid gap-4">
+    {match.intro && (
+      <p className="flex gap-3 rounded-2xl border border-fg/10 bg-fg/[0.04] p-4 text-sm leading-relaxed text-mist">
+        <Lightbulb size={18} className="mt-0.5 shrink-0 text-gold" aria-hidden /> {match.intro}
+      </p>
+    )}
     <div className="panel relative overflow-hidden p-5 sm:p-7">
       <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-aurora/20 blur-3xl" />
       <div className="relative mb-6">
@@ -70,6 +78,7 @@ export function MatchingForm({ lang, match }: { lang: Lang; match: MatchForm }) 
           </button>
         </div>
       </form>
+    </div>
     </div>
   );
 }

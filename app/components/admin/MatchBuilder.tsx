@@ -2,16 +2,19 @@ import { Field } from "~/components/form/Field";
 import { emptyBirth } from "~/components/form/BirthFields";
 import { MatchingFields } from "~/components/form/MatchingFields";
 import { Plus, Trash2 } from "lucide-react";
-import { MATCH_MAX_SCORE, MATCH_REQUIRED } from "~/lib/forms";
+import { MATCH_MAX_SCORE } from "~/lib/forms";
+import type { BirthFieldKey } from "~/lib/types";
 import { useT } from "~/lib/i18n";
 import type { FormDef, MatchBand, MatchForm } from "~/lib/types";
 import { FieldPicker } from "./FormsBuilder";
+import { SplitPane } from "./SplitPane";
+import { Prose } from "~/components/result/MatchResult";
 
 const NOOP = () => {};
 
 /** Builds the Kundli-matching form: one heading, a title for each of the two people, the birth fields both people are asked
  *  (picked with +), and the button text. The preview on the right shows it side by side. */
-export function MatchBuilder({ match, onChange }: { match: MatchForm; onChange: (m: MatchForm) => void }) {
+export function MatchBuilder({ match, onChange, required }: { match: MatchForm; onChange: (m: MatchForm) => void; required: BirthFieldKey[] }) {
   const t = useT();
   const set = <K extends keyof MatchForm>(k: K, v: MatchForm[K]) => onChange({ ...match, [k]: v });
   // FieldPicker works on a form; the matching form has the same fields
@@ -43,9 +46,9 @@ export function MatchBuilder({ match, onChange }: { match: MatchForm; onChange: 
 
           <FieldPicker
             form={asForm}
-            required={MATCH_REQUIRED}
+            required={required}
             hide={["gender"]}
-            hint="Both people are asked these same details. Date, time and place of birth are required: the match is calculated from them."
+            hint="Both people are asked these same details. The ones marked Required are needed to calculate the match."
             onChange={(f) => set("fields", f.fields)}
           />
         </div>
@@ -169,8 +172,20 @@ function ScoreMessages({ match, onChange }: { match: MatchForm; onChange: (m: Ma
               <Field id={`band-${i}-sub`} label="Sub-line (shown near the score)">
                 {(a) => <input {...a} className="field" value={b.subline} onChange={(e) => upd(i, { subline: e.target.value })} />}
               </Field>
-              <Field id={`band-${i}-desc`} label="Full description" className="md:col-span-2" hint="Leave a blank line between paragraphs.">
-                {(a) => <textarea {...a} rows={6} className={area} value={b.description} onChange={(e) => upd(i, { description: e.target.value })} />}
+              <Field id={`band-${i}-desc`} label="Full description (Markdown)" className="md:col-span-2" hint="Markdown: # heading (## smaller), blank line between paragraphs,**bold**, *italic*, - bullet lists, [text](link). The preview shows how it looks on the result page.">
+                {(a) => (
+                  <SplitPane
+                    storageKey="ambara:admin:band-desc-split"
+                    leftLabel="Markdown"
+                    rightLabel="Preview"
+                    left={<textarea {...a} className="field h-72 resize-none font-mono text-sm leading-relaxed" value={b.description} onChange={(e) => upd(i, { description: e.target.value })} />}
+                    right={
+                      <div className="h-72 overflow-y-auto rounded-2xl border border-fg/10 p-5" aria-label="Live preview">
+                        {b.description.trim() ? <Prose text={b.description} /> : <p className="text-sm text-haze">The preview appears here as you type.</p>}
+                      </div>
+                    }
+                  />
+                )}
               </Field>
               <Field id={`band-${i}-work`} label="What's working / still in their favour">
                 {(a) => <textarea {...a} rows={4} className={area} value={b.working} onChange={(e) => upd(i, { working: e.target.value })} />}

@@ -26,7 +26,7 @@ export type MatchForm = {
   buttonLabel: string;
   fields: BirthFieldKey[];
   questions: CustomField[];
-  /** Text shown above the result */
+  /** A short note shown above the form */
   intro: string;
   /** Messages by score range, lowest first; the first starts at 0 */
   bands: MatchBand[];
@@ -34,7 +34,7 @@ export type MatchForm = {
 
 export type Faq = { question: string; answer: string };
 
-export type Listing = { group: string; sortOrder: number; shortDescription: string; icon: string };
+export type Listing = { group: string; sortOrder: number; shortDescription: string; icon: string; hubCategory?: string };
 
 export type CalculatorListItem = {
   _id: string;
@@ -45,6 +45,7 @@ export type CalculatorListItem = {
   category?: string;
   hero?: { h1?: string; subtitle?: string };
   listing?: Listing;
+  updatedAt?: string;
 };
 
 export type CalculatorContent = CalculatorListItem & {
@@ -93,7 +94,16 @@ export type KarakaRank = {
 };
 
 export type MatchKoota = { key: string; name: string; boy: string; girl: string; points: number; max: number; description: string };
+export type MatchDosha = { key: string; label: string; text: string; boy?: boolean | number | null; girl?: boolean | number | null; present?: boolean; percent?: boolean };
+export type MatchPlanet = { name: string; zodiac: string; house: number | null; nakshatra: string; pada: number | null; lord: string };
 export type MatchResult = {
+  variant?: string;
+  /** Guna Milan page: the 10-point Dashakoot */
+  dashakoot?: { score: number; max: number; kootas: MatchKoota[] } | null;
+  /** Marriage page: dosha checks */
+  doshas?: { rows: MatchDosha[]; dashkoot: string } | null;
+  /** Ashtakoota page: planet positions */
+  planets?: { boy: MatchPlanet[]; girl: MatchPlanet[] };
   score: number;
   max: number;
   kootas: MatchKoota[];

@@ -8,9 +8,6 @@ type SeoInput = {
   lang: Lang;
   title: string;
   description?: string;
-  image?: string;
-  imageAlt?: string;
-  ogType?: "website" | "article";
   /** Path of this page without the language prefix, e.g. "/calculators/nakshatra-calculator" */
   path: string;
   /** Path of the other-language page (without its prefix); omit when that page does not exist */
@@ -18,51 +15,68 @@ type SeoInput = {
   noindex?: boolean;
   faqs?: Faq[];
   breadcrumbs?: { name: string; path: string }[];
+  /** Share image: a path on this site ("/og/x.png") or a full URL. Omit for the default Ambara image. */
+  image?: string;
+  imageAlt?: string;
+  /** Open Graph type; "article" for blog posts */
+  ogType?: "website" | "article";
+  /** Blog posts: published/modified time, author and section for Open Graph "article" tags */
+  article?: { publishedTime?: string; modifiedTime?: string; author?: string; section?: string };
+  /** Extra JSON-LD objects (e.g. BlogPosting) */
+  jsonLd?: Record<string, unknown>[];
 };
 
 const BRAND = "Ambara";
 
-export function seo({ env, lang, title, description, image, imageAlt, ogType, path, alternatePath, noindex, faqs, breadcrumbs }: SeoInput): MetaDescriptor[] {
+const absolute = (src: string, site: string) => (/^https?:\/\//i.test(src) ? src : `${site}${src.startsWith("/") ? "" : "/"}${src}`);
+
+export function seo({ env, lang, title, description, path, alternatePath, noindex, faqs, breadcrumbs, image, imageAlt, ogType = "website", article, jsonLd }: SeoInput): MetaDescriptor[] {
   const site = env?.siteUrl || "";
   const url = (l: Lang, p: string) => `${site}${l === "hi" ? (p === "/" ? "/hi" : `/hi${p}`) : p}`;
   const canonical = url(lang, path);
   const fullTitle = title.includes(BRAND) ? title : `${title} | ${BRAND}`;
   const indexable = env?.allowIndexing && !noindex;
-  const resolvedImage = image ? (image.startsWith("/") && site ? `${site}${image}` : image) : undefined;
 
   const tags: MetaDescriptor[] = [
     { title: fullTitle },
-    { name: "robots", content: indexable ? "index, follow, max-image-preview:large" : "noindex, nofollow" },
+    // A single page kept out of search still lets its links be followed; before launch nothing is followed
+    { name: "robots", content: indexable ? "index, follow, max-image-preview:large" : env?.allowIndexing ? "noindex, follow" : "noindex, nofollow" },
     { tagName: "link", rel: "canonical", href: canonical },
     { property: "og:site_name", content: BRAND },
-    { property: "og:type", content: ogType || "website" },
+    { property: "og:type", content: ogType },
     { property: "og:title", content: fullTitle },
     { property: "og:url", content: canonical },
     { property: "og:locale", content: lang === "hi" ? "hi_IN" : "en_IN" },
-    { name: "twitter:card", content: resolvedImage ? "summary_large_image" : "summary" },
+    { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: fullTitle },
   ];
-  if (env?.googleSiteVerification) {
-    tags.push({ name: "google-site-verification", content: env.googleSiteVerification });
-  }
+  // Share image (WhatsApp, Facebook, X, LinkedIn need an absolute https URL; ours are 1200x630)
+  const shareImage = absolute(image || "/og/default.png", site);
+  tags.push(
+    { property: "og:image", content: shareImage },
+    { property: "og:image:secure_url", content: shareImage },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { property: "og:image:alt", content: imageAlt || fullTitle },
+    { name: "twitter:image", content: shareImage },
+  );
+  // google-site-verification is set once, in root.tsx
   if (description) {
     tags.push({ name: "description", content: description }, { property: "og:description", content: description }, { name: "twitter:description", content: description });
-  }
-  if (resolvedImage) {
-    tags.push(
-      { property: "og:image", content: resolvedImage },
-      { property: "og:image:secure_url", content: resolvedImage },
-      { name: "twitter:image", content: resolvedImage },
-    );
-    if (imageAlt) {
-      tags.push({ property: "og:image:alt", content: imageAlt });
-    }
   }
 
   const alt = alternatePath ?? { en: path, hi: path };
   if (alt.en) tags.push({ tagName: "link", rel: "alternate", hrefLang: "en", href: url("en", alt.en) });
   if (alt.hi) tags.push({ tagName: "link", rel: "alternate", hrefLang: "hi", href: url("hi", alt.hi) });
   if (alt.en) tags.push({ tagName: "link", rel: "alternate", hrefLang: "x-default", href: url("en", alt.en) });
+
+  if (article) {
+    if (article.publishedTime) tags.push({ property: "article:published_time", content: article.publishedTime });
+    if (article.modifiedTime) tags.push({ property: "article:modified_time", content: article.modifiedTime });
+    if (article.author) tags.push({ property: "article:author", content: article.author });
+    if (article.section) tags.push({ property: "article:section", content: article.section });
+  }
+  for (const obj of jsonLd ?? []) tags.push({ "script:ld+json": { "@context": "https://schema.org", ...obj } });
 
   if (faqs?.length) {
     tags.push({
@@ -83,6 +97,36 @@ export function seo({ env, lang, title, description, image, imageAlt, ogType, pa
     });
   }
   return tags;
+}
+
+const plain = (s: string) => s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").replace(/\s+/g, " ").trim();
+
+/** Questions written inside an article, under a "Frequently Asked Questions" heading, as "**Question?**" or "### Question?"
+ *  followed by the answer. Used for the FAQ schema when the page has none in its FAQ fields. */
+export function faqsFromMarkdown(markdown = ""): Faq[] {
+  const faqs: Faq[] = [];
+  let inside = false;
+  let current: Faq | null = null;
+  const close = () => {
+    if (current?.question && current.answer) faqs.push({ question: current.question, answer: plain(current.answer) });
+    current = null;
+  };
+  for (const line of markdown.split(/\r?\n/)) {
+    const section = /^#{1,2}\s+(.*)$/.exec(line);
+    if (section) {
+      close();
+      inside = /frequently asked|faq|अक्सर पूछे/i.test(section[1]);
+      continue;
+    }
+    if (!inside) continue;
+    const question = /^(?:#{3,4}\s+(.+\?)|\*\*(.+\?)\*\*)\s*(.*)$/.exec(line.trim());
+    if (question) {
+      close();
+      current = { question: plain(question[1] || question[2]), answer: question[3] };
+    } else if (current && line.trim()) current.answer += ` ${line.trim()}`;
+  }
+  close();
+  return faqs;
 }
 
 /** The public settings from the root loader, for use inside meta functions. */

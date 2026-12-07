@@ -50,12 +50,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const search = url.searchParams.get("q") || "";
   const categorySlug = url.searchParams.get("cat") || undefined;
 
-  const [{ posts, total, totalPages, isConfigured }, categories] = await Promise.all([
+  const [{ posts, total, totalPages, isConfigured, failed }, categories] = await Promise.all([
     fetchPosts({ page, perPage: 9, search, categorySlug }),
     fetchCategories(),
   ]);
 
-  if (page > 1 && (page > totalPages || posts.length === 0)) {
+  // A WordPress outage must not turn real pages into "not found"
+  if (page > 1 && !failed && (page > totalPages || posts.length === 0)) {
     throw data({ message: "Not found" }, { status: 404 });
   }
 
@@ -69,6 +70,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     categorySlug,
     categories,
     isConfigured,
+    // An empty list (not a WordPress outage) and search results are kept out of search engines
+    noindex: !!search || (!posts.length && !failed),
   };
 }
 
@@ -101,6 +104,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
     env,
     lang,
     path: blogPath,
+    noindex: loaderData?.noindex,
     title: pageTitle,
     description: pageDescription,
     image: leadImage,
@@ -432,17 +436,6 @@ export default function BlogIndex({ loaderData }: Route.ComponentProps) {
                 ? `We couldn't find any articles matching "${loaderData.search}". Try searching another keyword or clear the filter.`
                 : "Our writers are preparing articles on planetary alignments, kundli matching, and zodiac wisdom."}
             </p>
-
-            {!loaderData.isConfigured && (
-              <div className="mt-6 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-5 text-left text-xs leading-relaxed text-amber-200">
-                <p className="font-semibold text-amber-300">
-                  ⚡ Ready for WordPress &amp; Rank Math:
-                </p>
-                <p className="mt-1 text-mist">
-                  To stream articles into this page, set <code className="text-amber-300">WORDPRESS_API_URL</code> in your <code className="text-amber-300">.env</code> (e.g. <code className="text-amber-300">https://cms.ambara.io</code>). Posts published in WordPress will instantly appear here with Rank Math SEO!
-                </p>
-              </div>
-            )}
 
             <div className="mt-8 flex justify-center gap-4">
               <Link to={withLang(lang, "/calculators")} className="btn-primary !rounded-xl !px-6 !py-2.5 text-xs">

@@ -1,18 +1,19 @@
 import type { Route } from "./+types/home";
-import { fetchCalculatorList } from "~/lib/api.server";
+import { fetchCalculatorList, fetchMatchingList } from "~/lib/api.server";
 import { translate } from "~/lib/i18n";
 import { langFromRequest, useLang } from "~/lib/lang";
 import { envFromMatches, seo } from "~/lib/seo";
 import { PopHome } from "~/components/home/PopHome";
 
 export const headers: Route.HeadersFunction = () => ({
-  "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=30",
+  // Always check with the server so a change saved in the admin shows on the next load (no CDN holds old copies)
+  "Cache-Control": "no-cache",
 });
 
 export async function loader({ request }: Route.LoaderArgs) {
   const lang = langFromRequest(request);
-  const list = await fetchCalculatorList(lang);
-  return { lang, list };
+  const [list, matching] = await Promise.all([fetchCalculatorList(lang), fetchMatchingList(lang)]);
+  return { lang, list, matching };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
@@ -24,10 +25,14 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
     path: "/",
     title: lang === "hi" ? "Ambara — मुफ़्त वैदिक ज्योतिष कैलकुलेटर" : "Ambara — Free Vedic Astrology Calculators",
     description: translate(lang, "heroText"),
+    jsonLd: [
+      { "@type": "WebSite", name: "Ambara", url: `${env?.siteUrl || ""}/`, inLanguage: ["en", "hi"] },
+      { "@type": "Organization", name: "Ambara", url: `${env?.siteUrl || ""}/`, logo: `${env?.siteUrl || ""}/favicon.svg` },
+    ],
   });
 };
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const lang = useLang();
-  return <PopHome list={loaderData.list} lang={lang} />;
+  return <PopHome list={loaderData.list} matching={loaderData.matching} lang={lang} />;
 }

@@ -23,7 +23,8 @@ import { ScoreRing } from "~/components/result/ScoreRing";
 import { Blocks } from "~/components/result/Blocks";
 import { ProfileCard, ResultButtons } from "~/components/result/ResultActions";
 
-export function loader({ request, params }: Route.LoaderArgs) {
+// The return type keeps the page below type-checking while the loader only throws
+export function loader({ request, params }: Route.LoaderArgs): { lang: Lang; slug: string } {
   // /tools/* routes are retired and must return HTTP 410 Gone immediately.
   // To restore: remove the throw below and uncomment the original loader lines.
   throw routeData({ message: "This page has been removed or is no longer available." }, { status: 410 });

@@ -1,17 +1,19 @@
 import type { Route } from "./+types/calculators";
-import { fetchCalculatorList } from "~/lib/api.server";
+import { fetchCalculatorList, fetchMatchingList } from "~/lib/api.server";
 import { translate, useT } from "~/lib/i18n";
 import { langFromRequest, useLang } from "~/lib/lang";
 import { envFromMatches, seo } from "~/lib/seo";
 import { Hub } from "~/components/calc/Hub";
 
 export const headers: Route.HeadersFunction = () => ({
-  "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=30",
+  // Always check with the server so a change saved in the admin shows on the next load (no CDN holds old copies)
+  "Cache-Control": "no-cache",
 });
 
 export async function loader({ request }: Route.LoaderArgs) {
   const lang = langFromRequest(request);
-  return { lang, list: await fetchCalculatorList(lang) };
+  const [list, matching] = await Promise.all([fetchCalculatorList(lang), fetchMatchingList(lang)]);
+  return { lang, list, matching };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
@@ -35,13 +37,18 @@ export default function Calculators({ loaderData }: Route.ComponentProps) {
   const lang = useLang();
   return (
     <>
-      <header className="mx-auto max-w-7xl px-4 pb-4 pt-12 text-center sm:px-6 lg:px-8 md:pt-16">
-        <p className="eyebrow rise">{t("heroEyebrow")}</p>
-        <h1 className="rise mt-4 font-display text-4xl font-semibold tracking-tight text-star [animation-delay:80ms] sm:text-5xl">{t("allCalculatorsTitle")}</h1>
-        <p className="rise mx-auto mt-4 max-w-2xl text-mist [animation-delay:160ms]">{t("heroText")}</p>
-      </header>
-      {/* Hub showing only the popular category */}
-      <Hub list={loaderData.list} lang={lang} sections={["popular"]} />
+      {/* Title and subtitle on the left, the search box on the right (stacked on small screens) */}
+      <Hub
+        list={loaderData.list}
+        matching={loaderData.matching}
+        lang={lang}
+        header={
+          <div className="text-center lg:min-w-0 lg:flex-1 lg:text-left">
+            <h1 className="font-display text-[1.65rem] font-semibold leading-[1.15] tracking-tight text-star sm:text-5xl sm:leading-[1.1]">{lang === "hi" ? "सभी वैदिक ज्योतिष कैलकुलेटर" : "All Vedic Astrology Calculators"}</h1>
+            <p className="mx-auto mt-2 max-w-2xl text-base leading-relaxed text-mist sm:mt-4 sm:text-lg lg:mx-0">{t("heroText")}</p>
+          </div>
+        }
+      />
     </>
   );
 }

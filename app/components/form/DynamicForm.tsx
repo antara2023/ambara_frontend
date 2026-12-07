@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Lock, Sparkles } from "lucide-react";
-import { birthToParams } from "~/lib/birth";
+import { birthToParams, useEditPrefill } from "~/lib/birth";
 import { isPersonForm, pickFields, validatePerson } from "~/lib/forms";
 import { useT } from "~/lib/i18n";
 import { withLang } from "~/lib/lang";
@@ -27,7 +27,7 @@ export function DynamicForm({ slug, lang, forms }: { slug: string; lang: Lang; f
   const dispatch = useAppDispatch();
   const toast = useToast();
   const saved = useAppSelector((s) => s.birth.saved);
-  const hydrated = useAppSelector((s) => s.birth.hydrated);
+  const edit = useEditPrefill();
 
   // For every form: which person it is about (0 = visitor, 1 = partner), or -1 when it only has questions
   const personOf = useMemo(() => {
@@ -35,9 +35,9 @@ export function DynamicForm({ slug, lang, forms }: { slug: string; lang: Lang; f
     return forms.map((f) => (isPersonForm(f) ? ++n : -1));
   }, [forms]);
 
-  const [people, setPeople] = useState<BirthDetails[]>([emptyBirth, emptyBirth]);
+  const [people, setPeople] = useState<BirthDetails[]>([edit?.birth ?? emptyBirth, edit?.partner ?? emptyBirth]);
   const [errors, setErrors] = useState<BirthErrors>({});
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>(edit?.answers ?? {});
   const [answerErrors, setAnswerErrors] = useState<Record<string, string>>({});
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
@@ -47,11 +47,7 @@ export function DynamicForm({ slug, lang, forms }: { slug: string; lang: Lang; f
   const person = personOf[Math.min(step, forms.length - 1)];
   const last = step >= forms.length - 1;
 
-  // Pre-fill the visitor's own details with what is saved on this device, unless they already started typing
-  const firstPerson = forms.find(isPersonForm);
-  useEffect(() => {
-    if (hydrated && saved && firstPerson && !touched.current) setPeople((p) => [{ ...emptyBirth, ...pickFields(saved, firstPerson.fields) }, p[1]]);
-  }, [hydrated, saved, firstPerson]);
+  // The form starts empty; it is only filled in when the visitor came here with "Edit details"
 
   const validate = () => {
     const errs = person >= 0 ? validatePerson(people[person], form.fields, lang) : {};

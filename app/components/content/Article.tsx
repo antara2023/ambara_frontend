@@ -32,6 +32,8 @@ export const headingsOf = (markdown: string) =>
 export function Article({ markdown, slugIndex }: { markdown: string; slugIndex: SlugIndex }) {
   const components = useMemo<Components>(
     () => ({
+      // The page already has its one H1, so a "# heading" in the text becomes an H2
+      h1: ({ children }) => <h2 id={slugify(textOf(children))}>{children}</h2>,
       h2: ({ children }) => <h2 id={slugify(textOf(children))}>{children}</h2>,
       h3: ({ children }) => <h3 id={slugify(textOf(children))}>{children}</h3>,
       a: ({ href, children }) => {

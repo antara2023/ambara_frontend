@@ -155,7 +155,7 @@ function Welcome({ birth, onAsk, onAddBirth }: { birth: BirthDetails | null; onA
       <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }}>
         <LumiMark size={92} live />
       </motion.div>
-      <h1 className="pop-h2 mt-4">Hi, I’m Lumi</h1>
+      <h2 className="pop-h2 mt-4">Hi, I’m Lumi</h2>
       <p className="mt-3 max-w-xl text-lg font-medium text-mist">
         Your AI astrologer. Ask about career, love, marriage, money or a baby name, and I’ll answer from your own Vedic and Western chart.
       </p>
@@ -462,7 +462,10 @@ export default function LumiPage() {
         <div className="flex min-w-0 items-center gap-2.5">
           <LumiMark size={40} live={streaming} />
           <div className="min-w-0">
-            <div className="text-lg font-extrabold leading-tight tracking-tight">Lumi</div>
+            {/* The page's H1: always in the HTML, also while the chat is loading */}
+            <h1 className="text-lg font-extrabold leading-tight tracking-tight">
+              Lumi<span className="sr-only">, your AI astrologer for Vedic and Western charts</span>
+            </h1>
             <div className="pop-mono truncate !text-[0.7rem] uppercase text-mist">{streaming ? "Typing…" : "AI astrologer · Vedic & Western"}</div>
           </div>
         </div>

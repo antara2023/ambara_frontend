@@ -95,6 +95,8 @@ export async function fetchPosts(options: {
   total: number;
   totalPages: number;
   isConfigured: boolean;
+  /** WordPress could not be read, which is not the same as having no posts */
+  failed?: boolean;
 }> {
   const wpUrl = getWordPressUrl();
   if (!wpUrl) {
@@ -134,17 +136,17 @@ export async function fetchPosts(options: {
     });
 
     if (!res.ok) {
-      return { posts: [], total: 0, totalPages: 0, isConfigured: true };
+      return { posts: [], total: 0, totalPages: 0, isConfigured: true, failed: true };
     }
 
-    const total = Number(res.headers.get("X-WP-Total") || 0);
+    const total =Number(res.headers.get("X-WP-Total") || 0);
     const totalPages = Number(res.headers.get("X-WP-TotalPages") || 1);
     const data = await res.json();
 
     const posts = Array.isArray(data) ? data.map(parsePost) : [];
     return { posts, total, totalPages, isConfigured: true };
   } catch (err) {
-    return { posts: [], total: 0, totalPages: 0, isConfigured: true };
+    return { posts: [], total: 0, totalPages: 0, isConfigured: true, failed: true };
   }
 }
 
