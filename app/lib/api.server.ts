@@ -32,7 +32,8 @@ let lastBackendReplyAt = 0;
 
 const callBackend = (path: string, timeoutMs: number): Promise<Response | null> =>
   fetch(`${serverEnv.apiUrl}/api/v1${path}`, {
-    headers: { accept: "application/json" },
+    // The key tells the backend this is the website itself, so visitors do not share one request limit
+    headers: { accept: "application/json", ...(serverEnv.webServerKey && { "x-web-server-key": serverEnv.webServerKey }) },
     signal: AbortSignal.timeout(timeoutMs),
   }).catch(() => null);
 
@@ -57,19 +58,21 @@ async function get<T>(path: string): Promise<T> {
   }
   const body = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !body?.success) {
-    throw data({ message: body?.message || "Something went wrong." }, { status: res.status === 404 || res.status === 410 ? res.status : 502 });
+    throw data({ message: body?.message || "Something went wrong." }, { status: res.status === 404 || res.status === 410 ? res.status : res.status === 429 ? 503 : 502 }); // 503 = "try again later" to search engines
   }
   return body.data;
 }
 
 export const fetchCalculatorList = (lang: Lang) => get<CalculatorListItem[]>(`/calculators?lang=${lang}`);
 
-/** The Kundli matching pages that are live. They are not part of the calculators list above. */
-export const fetchMatchingList = (lang: Lang) =>
+/** The Kundli matching pages that are live. They are not part of the calculators list above. Throws on failure. */
+export const loadMatchingList = (lang: Lang) =>
   get<CalculatorListItem[]>(`/calculators?lang=${lang}&kind=matching`)
     // A backend without `kind` answers with the normal calculators, so keep only the six matching pages
-    .then((list) => list.filter((c) => KUNDLI_PAGES.some((p) => p.slug === c.slug)))
-    .catch(() => [] as CalculatorListItem[]);
+    .then((list) => list.filter((c) => KUNDLI_PAGES.some((p) => p.slug === c.slug)));
+
+/** For pages: without the list the tabs and cards are simply left out */
+export const fetchMatchingList = (lang: Lang) => loadMatchingList(lang).catch(() => [] as CalculatorListItem[]);
 
 export const fetchCalculator = (slug: string, lang: Lang) =>
   get<CalculatorContent>(`/calculators/${encodeURIComponent(slug)}?lang=${lang}`);

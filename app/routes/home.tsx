@@ -25,6 +25,10 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
     path: "/",
     title: lang === "hi" ? "Ambara — मुफ़्त वैदिक ज्योतिष कैलकुलेटर" : "Ambara — Free Vedic Astrology Calculators",
     description: translate(lang, "heroText"),
+    jsonLd: [
+      { "@type": "WebSite", name: "Ambara", url: `${env?.siteUrl || ""}/`, inLanguage: ["en", "hi"] },
+      { "@type": "Organization", name: "Ambara", url: `${env?.siteUrl || ""}/`, logo: `${env?.siteUrl || ""}/favicon.svg` },
+    ],
   });
 };
 

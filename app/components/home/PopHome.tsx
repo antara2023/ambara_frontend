@@ -42,6 +42,10 @@ export function PopHome({ list, matching, lang }: { list: CalculatorListItem[]; 
             </span>
           </div>
           <h1 className="pop-h1 sm:mt-6">
+            {/* The words people search for, above the tagline and part of the same heading */}
+            <span className="pop-mono mb-3 block !text-sm !leading-snug !tracking-normal">
+              {lang === "hi" ? "मुफ़्त वैदिक ज्योतिष कैलकुलेटर: कुंडली, दशा और गुण मिलान" : "Free Vedic Astrology Calculators: Kundli, Dasha & Matching"}
+            </span>
             {lang === "hi" ? (
               t("heroTitle")
             ) : (
@@ -80,6 +84,29 @@ export function PopHome({ list, matching, lang }: { list: CalculatorListItem[]; 
           </div>
         </section>
       )}
+
+      {/* Every calculator as a plain link, so search engines reach all of them from the home page */}
+      <nav aria-labelledby="all-links" className="mx-auto mt-10 max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+        <h2 id="all-links" className="pop-h2">
+          {lang === "hi" ? "सभी कैलकुलेटर" : "All calculators"}
+        </h2>
+        <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {hub.categories.map((cat) => (
+            <div key={cat.key}>
+              <h3 className="font-semibold text-star">{cat.title}</h3>
+              <ul className="mt-2 space-y-1.5">
+                {cat.items.map((c) => (
+                  <li key={c.id}>
+                    <Link to={withLang(lang, c.path)} className="text-sm text-mist underline-offset-4 hover:text-star hover:underline">
+                      {c.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </nav>
 
       {/* Lumi, the AI astrologer, floating bottom-right */}
       <LumiLauncher />

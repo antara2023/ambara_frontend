@@ -38,7 +38,12 @@ export default [
     route("admin/calculators/:calculatorId", "routes/admin/edit.tsx", { id: "admin-edit" }),
   ]),
 
+  // Old blog list address -> /blogs (posts stay at /blog/:slug)
+  ...localized("blog", "routes/blog-redirect.ts", "blog-old"),
+
+  // Sitemap index + one file per section (SECTIONS in lib/sitemap.server.ts)
   route("sitemap.xml", "routes/sitemap.ts"),
+  ...["pages", "calculators-en", "calculators-hi", "kundli-matching", "blogs"].map((s) => route(`${s}.xml`, "routes/sitemap-section.ts", { id: `sitemap-${s}` })),
   route("robots.txt", "routes/robots.ts"),
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;

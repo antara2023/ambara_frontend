@@ -98,28 +98,28 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-12">
-      {/* Centred: back button + title, the buttons under them (always so on phones). With the two-column reading, large screens
-          use the same columns, so the buttons line up with the score card and the title starts where the details card starts */}
-      <div className={`grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 ${columns ? "lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-6" : "mx-auto max-w-4xl"}`}>
-        <div className={`contents ${columns ? "lg:flex lg:items-center lg:gap-1.5" : ""}`}>
+      {/* The title is always centred. Phones and loading: back button + title, the buttons under them. With the two-column reading,
+          the buttons line up with the score card and the title is centred over the details card */}
+      <div className={`grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 ${columns ? "lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6" : ""}`}>
+        <div className={`contents ${columns ? "lg:flex lg:items-center lg:justify-between lg:gap-2" : ""}`}>
           <Link
             to={formPath}
             aria-label={`${t("back")}: ${calc.title.split(/[:|–—]\s/)[0]}`}
             title={calc.title.split(/[:|–—]\s/)[0]}
-            className={`col-start-1 row-start-1 grid h-11 w-11 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold ${columns ? "lg:h-9 lg:w-9 lg:shrink-0" : ""}`}
+            className={`col-start-1 row-start-1 grid h-11 w-11 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold ${columns ? "lg:shrink-0" : ""}`}
           >
-            <ArrowLeft size={18} />
+            <ArrowLeft size={22} />
           </Link>
-          {/* Edit details, Share and WhatsApp, once the reading is shown */}
+          {/* Edit details and Share, once the reading is shown */}
           {ready && (
             <ResultButtons
               editTo={formPath}
               title={calc.title}
-              className={`col-span-3 row-start-2 mt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 ${columns ? "lg:mt-0 lg:flex-nowrap lg:justify-start lg:gap-1.5 lg:[&>*]:!h-9 lg:[&>*]:!min-h-0 lg:[&>*]:!gap-1 lg:[&>*]:!px-2 lg:[&>*]:!text-xs lg:[&_svg]:!size-3.5" : ""}`}
+              className={`col-span-3 row-start-2 mt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 ${columns ? "lg:contents lg:[&>*]:!h-11 lg:[&>*]:!min-h-0 lg:[&>*]:!gap-1.5 lg:[&>*]:!px-2 lg:[&>*]:!text-sm lg:[&_svg]:!size-5" : ""}`}
             />
           )}
         </div>
-        <h1 className={`col-start-2 row-start-1 text-balance text-center font-display text-3xl font-semibold tracking-tight text-star sm:text-4xl ${columns ? "lg:text-wrap lg:text-left" : ""}`}>{calc.title}</h1>
+        <h1 className={`col-start-2 row-start-1 text-balance text-center font-display text-3xl font-semibold tracking-tight text-star sm:text-4xl ${columns ? "lg:col-start-2" : ""}`}>{calc.title}</h1>
       </div>
 
       <div className="mt-6 sm:mt-8">
@@ -141,13 +141,12 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
             }
           />
         ) : isFetching || !data ? (
-          <div className="mx-auto max-w-xl">
-            <LoadingOrbit />
-          </div>
+          // Full content width, so its edges line up with the header
+          <LoadingOrbit />
         ) : data.result?.match ? (
           <MatchResultView match={data.result.match} lang={lang} />
         ) : (
-          <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
+          <div className="grid items-start gap-6 lg:grid-cols-[360px_1fr]">
             <aside className="flex flex-col gap-5 lg:sticky lg:top-24">
               {score && (
                 <div className="panel flex flex-col items-center p-6 text-center">
@@ -189,7 +188,7 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
 
 function Problem({ title, text, action }: { title?: string; text: string; action: React.ReactNode }) {
   return (
-    <div className="panel mx-auto flex max-w-lg flex-col items-center px-6 py-12 text-center" role="alert">
+    <div className="panel flex flex-col items-center px-6 py-12 text-center" role="alert">
       <OrbitSystem still />
       {title && <h2 className="mt-5 font-display text-2xl font-semibold text-star">{title}</h2>}
       <p className="mt-3 text-mist">{text}</p>

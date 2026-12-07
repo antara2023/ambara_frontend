@@ -172,7 +172,7 @@ function ScoreMessages({ match, onChange }: { match: MatchForm; onChange: (m: Ma
               <Field id={`band-${i}-sub`} label="Sub-line (shown near the score)">
                 {(a) => <input {...a} className="field" value={b.subline} onChange={(e) => upd(i, { subline: e.target.value })} />}
               </Field>
-              <Field id={`band-${i}-desc`} label="Full description (Markdown)" className="md:col-span-2" hint="Markdown: blank line between paragraphs, **bold**, *italic*, - bullet lists, [text](link). The preview shows how it looks on the result page.">
+              <Field id={`band-${i}-desc`} label="Full description (Markdown)" className="md:col-span-2" hint="Markdown: # heading (## smaller), blank line between paragraphs,**bold**, *italic*, - bullet lists, [text](link). The preview shows how it looks on the result page.">
                 {(a) => (
                   <SplitPane
                     storageKey="ambara:admin:band-desc-split"

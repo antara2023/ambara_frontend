@@ -45,6 +45,7 @@ export type CalculatorListItem = {
   category?: string;
   hero?: { h1?: string; subtitle?: string };
   listing?: Listing;
+  updatedAt?: string;
 };
 
 export type CalculatorContent = CalculatorListItem & {

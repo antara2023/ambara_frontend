@@ -37,6 +37,12 @@ import { IconBadge } from "~/components/ui/Icon";
 import { ResultButtons } from "~/components/result/ResultActions";
 import { Faqs } from "~/components/content/Faqs";
 import loveContent from "~/data/loveCalculatorContent.json";
+import { DatePicker } from "~/components/form/DatePicker";
+
+/** This page keeps dates as YYYY-MM-DD; the calendar uses DD/MM/YYYY. Both directions just reverse the three parts. */
+const flipDate = (value: string, from: string, to: string) => value.split(from).reverse().join(to);
+/** Makes the calendar's button the same shape as the name fields beside it */
+const DOB_FIELD = "[&>button]:!rounded-xl [&>button]:!py-2";
 
 export const headers: Route.HeadersFunction = () => ({
   // Always check with the server so a change saved in the admin shows on the next load (no CDN holds old copies)
@@ -277,7 +283,8 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
 
       {/* Main Interactive Form Card: hidden on result screen */}
       {(!result || isEditing) && (
-        <section className="mx-auto mt-5 max-w-7xl px-4 sm:mt-8 sm:px-6 lg:px-8"><div className="mx-auto max-w-4xl">
+        // Same width as the header and the page heading above, so their left and right edges line up
+        <section className="mx-auto mt-5 max-w-7xl px-4 sm:mt-8 sm:px-6 lg:px-8">
           <div className="panel relative overflow-hidden !rounded-3xl !bg-night/70 p-4 sm:p-6 backdrop-blur-xl">
             {/* Decorative Background Glows */}
             <div
@@ -320,7 +327,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                         value={partner1Name}
                         onChange={(e) => setPartner1Name(e.target.value)}
                         placeholder={isHi ? "उदा. राहुल" : "e.g. Alex"}
-                        className="mt-1.5 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
+                        className="field mt-1.5 !rounded-xl !py-2"
                       />
                     </div>
 
@@ -330,13 +337,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                         <span className="text-[10px] text-haze">{isHi ? "राशि हेतु" : "For Zodiac"}</span>
                       </label>
                       <div className="relative mt-1.5">
-                        <input
-                          id="p1Dob"
-                          type="date"
-                          value={partner1Dob}
-                          onChange={(e) => setPartner1Dob(e.target.value)}
-                          className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
-                        />
+                        <DatePicker id="p1Dob" value={flipDate(partner1Dob, "-", "/")} onChange={(dob) => setPartner1Dob(flipDate(dob, "/", "-"))} className={DOB_FIELD} />
                       </div>
                     </div>
                   </div>
@@ -371,7 +372,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                         value={partner2Name}
                         onChange={(e) => setPartner2Name(e.target.value)}
                         placeholder={isHi ? "उदा. प्रिया" : "e.g. Jordan"}
-                        className="mt-1.5 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
+                        className="field mt-1.5 !rounded-xl !py-2"
                       />
                     </div>
 
@@ -381,13 +382,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                         <span className="text-[10px] text-haze">{isHi ? "राशि हेतु" : "For Zodiac"}</span>
                       </label>
                       <div className="relative mt-1.5">
-                        <input
-                          id="p2Dob"
-                          type="date"
-                          value={partner2Dob}
-                          onChange={(e) => setPartner2Dob(e.target.value)}
-                          className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
-                        />
+                        <DatePicker id="p2Dob" value={flipDate(partner2Dob, "-", "/")} onChange={(dob) => setPartner2Dob(flipDate(dob, "/", "-"))} className={DOB_FIELD} />
                       </div>
                     </div>
                   </div>
@@ -446,35 +441,34 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
               </p>
             </form>
           </div>
-        </div>
         </section>
       )}
 
       {/* Result: same layout as the other calculators' results (buttons + score card on the left, title and details on the right) */}
       {result && !isEditing && (
         <section id="love-result" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-6">
-            <div className="contents lg:flex lg:items-center lg:gap-1.5">
+          <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6">
+            <div className="contents lg:flex lg:items-center lg:justify-between lg:gap-2">
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
                 aria-label={isHi ? "वापस" : "Back"}
-                className="col-start-1 row-start-1 grid h-11 w-11 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold lg:h-9 lg:w-9 lg:shrink-0"
+                className="col-start-1 row-start-1 grid h-11 w-11 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold lg:shrink-0"
               >
-                <ArrowLeft size={18} />
+                <ArrowLeft size={22} />
               </button>
               <ResultButtons
                 onEdit={() => setIsEditing(true)}
                 title={isHi ? "लव कैलकुलेटर" : "Love Calculator"}
-                className="col-span-3 row-start-2 mt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:mt-0 lg:flex-nowrap lg:justify-start lg:gap-1.5 lg:[&>*]:!h-9 lg:[&>*]:!min-h-0 lg:[&>*]:!gap-1 lg:[&>*]:!px-2 lg:[&>*]:!text-xs lg:[&_svg]:!size-3.5"
+                className="col-span-3 row-start-2 mt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:contents lg:[&>*]:!h-11 lg:[&>*]:!min-h-0 lg:[&>*]:!gap-1.5 lg:[&>*]:!px-2 lg:[&>*]:!text-sm lg:[&_svg]:!size-5"
               />
             </div>
-            <h1 className="col-start-2 row-start-1 text-balance text-center font-display text-3xl font-semibold tracking-tight text-star sm:text-4xl lg:col-start-2 lg:text-wrap lg:text-left">
+            <h1 className="col-start-2 row-start-1 text-balance text-center font-display text-3xl font-semibold tracking-tight text-star sm:text-4xl lg:col-start-2">
               {isHi ? "लव कैलकुलेटर" : "Love Calculator"}: {result.partner1Name} & {result.partner2Name}
             </h1>
           </div>
 
-          <div className="mt-6 grid items-start gap-6 sm:mt-8 lg:grid-cols-[340px_minmax(0,1fr)]">
+          <div className="mt-6 grid items-start gap-6 sm:mt-8 lg:grid-cols-[360px_minmax(0,1fr)]">
             {/* Score card */}
             <aside className="flex flex-col gap-5 lg:sticky lg:top-24">
               <div className="panel relative overflow-hidden p-6 text-center">
@@ -569,8 +563,8 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
         </section>
       )}
 
-      {/* Editorial Article Section commented out. To restore: set showEditorial to true */}
-      {false && (
+      {/* The article and FAQs (English text only). Search engines need them; the FAQ schema must match what is shown. */}
+      {!isHi && !(result && !isEditing) && (
         <article className="mx-auto mt-24 max-w-4xl px-4 sm:px-6">
         <Reveal>
           <div className="border-t border-white/10 pt-12">

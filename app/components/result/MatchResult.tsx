@@ -204,7 +204,8 @@ function PlanetTable({ who, planets, lang }: { who: string; planets: MatchPlanet
 
 export function Prose({ text }: { text: string }) {
   return (
-    <div className="text-[0.95rem] leading-relaxed text-mist [&_a]:font-semibold [&_a]:text-aurora [&_a]:underline [&_em]:text-star [&_p+p]:mt-3.5 [&_strong]:text-star [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
+    // Headings, lists and quotes need their own styles here: Tailwind removes the browser's defaults
+    <div className="text-[0.95rem] leading-relaxed text-mist [&_a]:font-semibold [&_a]:text-aurora [&_a]:underline [&_blockquote]:mt-3.5 [&_blockquote]:border-l-4 [&_blockquote]:border-gold [&_blockquote]:pl-3 [&_em]:text-star [&_h1]:text-2xl [&_h2]:text-xl [&_h3]:text-lg [&_h4]:text-base [&_:is(h1,h2,h3,h4)]:mt-5 [&_:is(h1,h2,h3,h4)]:mb-2 [&_:is(h1,h2,h3,h4)]:font-display [&_:is(h1,h2,h3,h4)]:font-bold [&_:is(h1,h2,h3,h4)]:leading-snug [&_:is(h1,h2,h3,h4)]:text-star [&>:first-child]:mt-0 [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-3.5 [&_strong]:text-star [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
     </div>
   );

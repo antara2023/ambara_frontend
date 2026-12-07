@@ -44,7 +44,7 @@ export default function Calculators({ loaderData }: Route.ComponentProps) {
         lang={lang}
         header={
           <div className="text-center lg:min-w-0 lg:flex-1 lg:text-left">
-            <h1 className="font-display text-[1.65rem] font-semibold leading-[1.15] tracking-tight text-star sm:text-5xl sm:leading-[1.1]">{t("allCalculatorsTitle")}</h1>
+            <h1 className="font-display text-[1.65rem] font-semibold leading-[1.15] tracking-tight text-star sm:text-5xl sm:leading-[1.1]">{lang === "hi" ? "सभी वैदिक ज्योतिष कैलकुलेटर" : "All Vedic Astrology Calculators"}</h1>
             <p className="mx-auto mt-2 max-w-2xl text-base leading-relaxed text-mist sm:mt-4 sm:text-lg lg:mx-0">{t("heroText")}</p>
           </div>
         }

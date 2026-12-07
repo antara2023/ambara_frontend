@@ -52,7 +52,9 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
 
   const baseTags = seo({
     env,
-    lang,
+    // Posts are written once, in English: /hi/blog/... points to that one address and declares no Hindi version
+    lang: "en",
+    alternatePath: { en: `/blog/${post.slug}`, hi: undefined },
     path: `/blog/${post.slug}`,
     title,
     description,
@@ -71,7 +73,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
         publisher: { "@type": "Organization", name: "Ambara", logo: { "@type": "ImageObject", url: `${env?.siteUrl || ""}/og/default.png` } },
         datePublished: post.date,
         dateModified: post.modified || post.date,
-        mainEntityOfPage: `${env?.siteUrl || ""}${lang === "hi" ? "/hi" : ""}/blog/${post.slug}`,
+        mainEntityOfPage: `${env?.siteUrl || ""}/blog/${post.slug}`,
         ...(post.featuredMedia?.url || rankMath?.ogImage ? { image: post.featuredMedia?.url || rankMath?.ogImage } : {}),
         ...(post.categories?.[0] ? { articleSection: post.categories[0].name } : {}),
         ...(post.readingTimeMinutes ? { timeRequired: `PT${post.readingTimeMinutes}M` } : {}),
@@ -238,7 +240,7 @@ export default function BlogPostRoute({ loaderData }: Route.ComponentProps) {
         {/* Share & Action Bar */}
         <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-8">
           <Link
-            to={withLang(lang, "/blog")}
+            to={withLang(lang, "/blogs")}
             className="inline-flex items-center gap-2 text-xs font-semibold text-mist hover:text-star transition"
           >
             <ArrowLeft size={14} />

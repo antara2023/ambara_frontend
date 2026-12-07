@@ -2,6 +2,7 @@
 // stored text), links to calculators/tools that exist here point to the Ambara page; links to pages Ambara does
 // not have (chat, kundli matching, …) are shown as plain text. Other websites' links open in a new tab.
 import { TOOLS } from "./tools";
+import { kundliPage } from "./forms";
 import { withLang } from "./lang";
 import type { CalculatorListItem, Lang } from "./types";
 
@@ -55,6 +56,12 @@ export function resolveLink(href: string | undefined, idx: SlugIndex): LinkTarge
   };
 
   if (parts.length === 0) return { kind: "internal", to: withLang(lang, "/") };
+
+  // Ambara's own sections (links written in the admin text)
+  if (parts[0] === "kundli-matching") return { kind: "internal", to: withLang(lang, kundliPage(parts[1] ?? "kundli-matching")?.path ?? "/kundli-matching") + anchor };
+  if (parts[0] === "tools" && TOOLS.some((t) => t.slug === parts[1])) return { kind: "internal", to: withLang(lang, `/tools/${parts[1]}`) + anchor };
+  if (rest === "/blogs" || (parts[0] === "blog" && parts.length === 2)) return { kind: "internal", to: withLang(lang, rest) + anchor };
+  if (rest === "/lumi") return { kind: "internal", to: "/lumi" };
 
   if (parts[0] === "calculators") {
     if (parts.length === 1) return { kind: "internal", to: withLang(lang, "/calculators") + anchor };

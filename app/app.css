@@ -1201,3 +1201,40 @@ body:has(.pop-home) footer {
   82% { transform: translateY(-5px) rotate(-5deg) scale(0.97, 1.04); } /* little bounce */
   100% { transform: translateY(0) rotate(0) scale(1, 1); }
 }
+
+/* Desktop calculator pages: the whole form, with its button, fits on the first screen. Fields share rows instead of
+   stacking; flex-wrap copes with whichever fields a calculator asks for. */
+@media (min-width: 1024px) {
+  .pop .calc-form .panel {
+    padding: 1.25rem 1.5rem;
+    overflow: visible; /* place suggestions and the date picker may extend past the shorter card */
+  }
+  .pop .calc-form .panel > div.mb-6 {
+    margin-bottom: 0.9rem;
+  }
+  .pop .calc-form form > div.grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 1rem;
+  }
+  .pop .calc-form form > div.grid > * {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+  .pop .calc-form form > div.grid > :has(input[id$="-name"]),
+  .pop .calc-form form > div.grid > :has([role="radiogroup"]) {
+    flex-basis: 24rem;
+  }
+  .pop .calc-form form .field {
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+  .pop .calc-form form [role="radiogroup"] label {
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+  }
+  .pop .calc-form form .mt-7 {
+    margin-top: 1rem;
+  }
+}

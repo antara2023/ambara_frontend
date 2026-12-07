@@ -39,7 +39,8 @@ export function seo({ env, lang, title, description, path, alternatePath, noinde
 
   const tags: MetaDescriptor[] = [
     { title: fullTitle },
-    { name: "robots", content: indexable ? "index, follow, max-image-preview:large" : "noindex, nofollow" },
+    // A single page kept out of search still lets its links be followed; before launch nothing is followed
+    { name: "robots", content: indexable ? "index, follow, max-image-preview:large" : env?.allowIndexing ? "noindex, follow" : "noindex, nofollow" },
     { tagName: "link", rel: "canonical", href: canonical },
     { property: "og:site_name", content: BRAND },
     { property: "og:type", content: ogType },
@@ -58,9 +59,7 @@ export function seo({ env, lang, title, description, path, alternatePath, noinde
     { property: "og:image:alt", content: imageAlt || fullTitle },
     { name: "twitter:image", content: shareImage },
   );
-  if (env?.googleSiteVerification) {
-    tags.push({ name: "google-site-verification", content: env.googleSiteVerification });
-  }
+  // google-site-verification is set once, in root.tsx
   if (description) {
     tags.push({ name: "description", content: description }, { property: "og:description", content: description }, { name: "twitter:description", content: description });
   }
@@ -97,6 +96,36 @@ export function seo({ env, lang, title, description, path, alternatePath, noinde
     });
   }
   return tags;
+}
+
+const plain = (s: string) => s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").replace(/\s+/g, " ").trim();
+
+/** Questions written inside an article, under a "Frequently Asked Questions" heading, as "**Question?**" or "### Question?"
+ *  followed by the answer. Used for the FAQ schema when the page has none in its FAQ fields. */
+export function faqsFromMarkdown(markdown = ""): Faq[] {
+  const faqs: Faq[] = [];
+  let inside = false;
+  let current: Faq | null = null;
+  const close = () => {
+    if (current?.question && current.answer) faqs.push({ question: current.question, answer: plain(current.answer) });
+    current = null;
+  };
+  for (const line of markdown.split(/\r?\n/)) {
+    const section = /^#{1,2}\s+(.*)$/.exec(line);
+    if (section) {
+      close();
+      inside = /frequently asked|faq|अक्सर पूछे/i.test(section[1]);
+      continue;
+    }
+    if (!inside) continue;
+    const question = /^(?:#{3,4}\s+(.+\?)|\*\*(.+\?)\*\*)\s*(.*)$/.exec(line.trim());
+    if (question) {
+      close();
+      current = { question: plain(question[1] || question[2]), answer: question[3] };
+    } else if (current && line.trim()) current.answer += ` ${line.trim()}`;
+  }
+  close();
+  return faqs;
 }
 
 /** The public settings from the root loader, for use inside meta functions. */
