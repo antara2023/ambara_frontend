@@ -1,5 +1,6 @@
 // Birth details <-> URL. The result page reads everything from its URL (like Vedaz), so a reading survives a
 // refresh and can be shared. Result pages are never indexed.
+import { useLocation } from "react-router";
 import type { BirthDetails } from "./types";
 
 export const CUSTOM_PREFIX = "q.";
@@ -70,3 +71,10 @@ export const formatTob = (tob: string, lang: "en" | "hi") => {
   if (!m) return tob;
   return new Date(2000, 0, 1, Number(m[1]), Number(m[2])).toLocaleTimeString(lang === "hi" ? "hi-IN" : "en-IN", { hour: "numeric", minute: "2-digit" });
 };
+
+/** The details to put back in a form: only when the visitor came from "Edit details" on a result page (that link carries the
+ *  result's query string). A form opened any other way always starts empty. */
+export function useEditPrefill() {
+  const state = useLocation().state as { edit?: string } | null;
+  return state?.edit ? paramsToBirth(new URLSearchParams(state.edit)) : null;
+}

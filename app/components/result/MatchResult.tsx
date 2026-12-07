@@ -4,12 +4,11 @@ import { Link } from "react-router";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { motion } from "motion/react";
-import { AlertTriangle, CheckCircle2, Clock, Compass, Lightbulb, ThumbsUp } from "lucide-react";
-import type { Lang, MatchResult } from "~/lib/types";
+import { AlertTriangle, CheckCircle2, Clock, Compass, Lightbulb, ShieldAlert, ShieldCheck, ThumbsUp } from "lucide-react";
+import type { Lang, MatchDosha, MatchKoota, MatchPlanet, MatchResult } from "~/lib/types";
 import { withLang } from "~/lib/lang";
 import { LumiMark } from "~/components/lumi/LumiMark";
 import { ScoreRing } from "./ScoreRing";
-import { ResultButtons } from "./ResultActions";
 
 const TEXT = {
   en: {
@@ -64,7 +63,146 @@ const TEXT = {
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : String(n));
 
-function Prose({ text }: { text: string }) {
+const X = {
+  en: { doshaTitle: "Dosha checks for marriage", doshaSub: "Mangal, Pitra, Kaal Sarp, Rajju and Vedha doshas for both of you", present: "Present", absent: "Not present", gunaTitle: "Score by koota", gunaSub: "How many points each of the 8 kootas gave, out of its full score", dashaTitle: "Dashakoota (10 poruthams)", dashaSub: "The South Indian system: one point for each of ten matches", planetsTitle: "Planet positions", planetsSub: "Where each planet stood at birth, with its nakshatra and pada", planet: "Planet", sign: "Sign", house: "House", nakshatra: "Nakshatra", pada: "Pada", lord: "Nakshatra lord", boy: "Person 1", girl: "Person 2", of: "of" },
+  hi: { doshaTitle: "विवाह के लिए दोष जाँच", doshaSub: "आप दोनों के मंगल, पितृ, काल सर्प, रज्जु और वेध दोष", present: "है", absent: "नहीं है", gunaTitle: "कूट के अनुसार अंक", gunaSub: "8 कूटों में से हर एक को उसके पूर्णांक में कितने अंक मिले", dashaTitle: "दशकूट (10 पोरुथम)", dashaSub: "दक्षिण भारतीय पद्धति: दस मिलानों में से हर एक का एक अंक", planetsTitle: "ग्रहों की स्थिति", planetsSub: "जन्म के समय हर ग्रह कहाँ था, नक्षत्र और पद के साथ", planet: "ग्रह", sign: "राशि", house: "भाव", nakshatra: "नक्षत्र", pada: "पद", lord: "नक्षत्र स्वामी", boy: "व्यक्ति 1", girl: "व्यक्ति 2", of: "में से" },
+} as const;
+
+function Section({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <section className="panel overflow-hidden" aria-label={title}>
+      <div className="p-6 pb-4 sm:p-7 sm:pb-4">
+        <h3 className="font-display text-2xl font-semibold text-star">{title}</h3>
+        {sub && <p className="mt-1 text-sm text-haze">{sub}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Marriage page: the dosha checks, one card each, with Person 1 and Person 2 side by side */
+function DoshaCards({ rows, names, lang }: { rows: MatchDosha[]; names: [string, string]; lang: Lang }) {
+  const x = X[lang === "hi" ? "hi" : "en"];
+  const cell = (v: boolean | number | null | undefined, percent?: boolean) => (v === null || v === undefined ? "" : typeof v === "number" ? (percent ? `${v}%` : String(v)) : v ? x.present : x.absent);
+  return (
+    <div className="grid gap-3 px-6 pb-6 sm:grid-cols-2 sm:px-7">
+      {rows.map((r) => {
+        const bad = r.present ?? false;
+        const Icon = bad ? ShieldAlert : ShieldCheck;
+        return (
+          <div key={r.key} className={`rounded-2xl border p-4 ${bad ? "border-ember/30 bg-ember/[0.07]" : "border-lagoon/25 bg-lagoon/[0.06]"}`}>
+            <p className="flex items-center gap-2 text-sm font-bold text-star">
+              <Icon size={17} className={bad ? "text-ember" : "text-lagoon"} /> {r.label}
+            </p>
+            <p className="mt-1.5 text-sm leading-relaxed text-mist">{r.text}</p>
+            {(r.boy !== undefined || r.girl !== undefined) && (
+              <p className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
+                <span className="rounded-full bg-fg/[0.07] px-2.5 py-1 text-mist">{names[0]}: {cell(r.boy, r.percent)}</span>
+                <span className="rounded-full bg-fg/[0.07] px-2.5 py-1 text-mist">{names[1]}: {cell(r.girl, r.percent)}</span>
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Guna Milan page: a bar for each koota, so the strong and weak areas are seen at a glance */
+function KootaBars({ kootas }: { kootas: MatchKoota[] }) {
+  return (
+    <ul className="grid gap-x-8 gap-y-3.5 px-6 pb-6 sm:grid-cols-2 sm:px-7">
+      {kootas.map((k) => {
+        const pct = k.max ? Math.min(100, (k.points / k.max) * 100) : 0;
+        const bad = pct < 50;
+        return (
+          <li key={k.key}>
+            <div className="flex items-baseline justify-between text-sm">
+              <span className="font-semibold text-star">{k.name}</span>
+              <span className={`tabular-nums font-bold ${bad ? "text-ember" : "text-lagoon"}`}>{k.points}<span className="font-medium text-haze">/{k.max}</span></span>
+            </div>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-fg/[0.08]" role="img" aria-label={`${k.name} ${k.points}/${k.max}`}>
+              <div className={`h-full rounded-full ${bad ? "bg-ember" : "bg-lagoon"}`} style={{ width: `${pct}%` }} />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function KootaTable({ kootas, names, total, max, lang }: { kootas: MatchKoota[]; names: [string, string]; total: number; max: number; lang: Lang }) {
+  const x = X[lang === "hi" ? "hi" : "en"];
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[560px] text-left text-sm">
+        <thead>
+          <tr className="bg-fg/[0.04] text-xs font-semibold text-haze">
+            <th className="px-6 py-3">Koota</th>
+            <th className="px-3 py-3">{names[0]}</th>
+            <th className="px-3 py-3">{names[1]}</th>
+            <th className="px-3 py-3">{x.of === "of" ? "Points" : "अंक"}</th>
+            <th className="px-6 py-3 text-right">/</th>
+          </tr>
+        </thead>
+        <tbody>
+          {kootas.map((k) => (
+            <tr key={k.key} className="border-t border-fg/[0.07]">
+              <td className="px-6 py-3 font-semibold text-star">{k.name}</td>
+              <td className="px-3 py-3 capitalize text-mist">{k.boy}</td>
+              <td className="px-3 py-3 capitalize text-mist">{k.girl}</td>
+              <td className={`px-3 py-3 font-bold tabular-nums ${k.points / k.max < 0.5 ? "text-ember" : "text-lagoon"}`}>{k.points}</td>
+              <td className="px-6 py-3 text-right tabular-nums text-haze">{k.max}</td>
+            </tr>
+          ))}
+          <tr className="border-t-2 border-fg/10 bg-fg/[0.03]">
+            <td className="px-6 py-3 font-bold text-star" colSpan={3}>Total</td>
+            <td className="px-3 py-3 font-bold tabular-nums text-gold">{total}</td>
+            <td className="px-6 py-3 text-right font-semibold tabular-nums text-haze">{max}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Ashtakoota page: planet positions of both people, one table each */
+function PlanetTable({ who, planets, lang }: { who: string; planets: MatchPlanet[]; lang: Lang }) {
+  const x = X[lang === "hi" ? "hi" : "en"];
+  return (
+    <div className="min-w-0">
+      <p className="px-6 pb-2 text-sm font-bold text-star sm:px-7">{who}</p>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[480px] text-left text-sm">
+          <thead>
+            <tr className="bg-fg/[0.04] text-xs font-semibold text-haze">
+              <th className="px-6 py-2.5 sm:px-7">{x.planet}</th>
+              <th className="px-3 py-2.5">{x.sign}</th>
+              <th className="px-3 py-2.5">{x.house}</th>
+              <th className="px-3 py-2.5">{x.nakshatra}</th>
+              <th className="px-3 py-2.5">{x.pada}</th>
+              <th className="px-3 py-2.5">{x.lord}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {planets.map((p) => (
+              <tr key={p.name} className="border-t border-fg/[0.07]">
+                <td className="px-6 py-2.5 font-semibold text-star sm:px-7">{p.name}</td>
+                <td className="px-3 py-2.5 text-mist">{p.zodiac}</td>
+                <td className="px-3 py-2.5 tabular-nums text-mist">{p.house ?? ""}</td>
+                <td className="px-3 py-2.5 text-mist">{p.nakshatra}</td>
+                <td className="px-3 py-2.5 tabular-nums text-mist">{p.pada ?? ""}</td>
+                <td className="px-3 py-2.5 text-mist">{p.lord}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function Prose({ text }: { text: string }) {
   return (
     <div className="text-[0.95rem] leading-relaxed text-mist [&_a]:font-semibold [&_a]:text-aurora [&_a]:underline [&_em]:text-star [&_p+p]:mt-3.5 [&_strong]:text-star [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
@@ -84,7 +222,7 @@ function Pill({ k, tone }: { k: { name: string; points: number; max: number }; t
   );
 }
 
-export function MatchResultView({ match, lang, editTo, title }: { match: MatchResult; lang: Lang; editTo: string; title: string }) {
+export function MatchResultView({ match, lang }: { match: MatchResult; lang: Lang }) {
   const t = TEXT[lang === "hi" ? "hi" : "en"];
   const { score, band, kootas, people } = match;
   const [a, b] = people;
@@ -133,9 +271,6 @@ export function MatchResultView({ match, lang, editTo, title }: { match: MatchRe
               </p>
             )}
 
-            <div className="mt-6 max-w-md">
-              <ResultButtons editTo={editTo} title={title} />
-            </div>
             <Link to={lumiTo} className="group mt-5 inline-flex items-center gap-3 rounded-full border border-aurora/30 bg-aurora/[0.08] py-2 pl-2 pr-5 transition-colors hover:bg-aurora/[0.16]" title={t.lumiHint}>
               <LumiMark size={30} />
               <span className="text-sm font-semibold text-star">{t.lumi}</span>
@@ -156,6 +291,20 @@ export function MatchResultView({ match, lang, editTo, title }: { match: MatchRe
             {t.lumi} →
           </Link>
         </section>
+      )}
+
+      {/* Marriage page: dosha checks come first, they matter most before a wedding */}
+      {match.doshas && match.doshas.rows.length > 0 && (
+        <Section title={X[lang === "hi" ? "hi" : "en"].doshaTitle} sub={X[lang === "hi" ? "hi" : "en"].doshaSub}>
+          <DoshaCards rows={match.doshas.rows} names={[a?.name || t.p1, b?.name || t.p2]} lang={lang} />
+        </Section>
+      )}
+
+      {/* Guna Milan page: the score by koota, then the full table and the South Indian Dashakoota */}
+      {match.variant === "guna-milan-scores" && (
+        <Section title={X[lang === "hi" ? "hi" : "en"].gunaTitle} sub={X[lang === "hi" ? "hi" : "en"].gunaSub}>
+          <KootaBars kootas={kootas} />
+        </Section>
       )}
 
       {/* Koota table */}
@@ -202,6 +351,21 @@ export function MatchResultView({ match, lang, editTo, title }: { match: MatchRe
           </table>
         </div>
       </section>
+
+      {match.dashakoot && match.dashakoot.kootas.length > 0 && (
+        <Section title={`${X[lang === "hi" ? "hi" : "en"].dashaTitle}: ${num(match.dashakoot.score)}/${match.dashakoot.max}`} sub={X[lang === "hi" ? "hi" : "en"].dashaSub}>
+          <KootaTable kootas={match.dashakoot.kootas} names={[a?.name || t.p1, b?.name || t.p2]} total={match.dashakoot.score} max={match.dashakoot.max} lang={lang} />
+        </Section>
+      )}
+
+      {match.planets && (match.planets.boy.length > 0 || match.planets.girl.length > 0) && (
+        <Section title={X[lang === "hi" ? "hi" : "en"].planetsTitle} sub={X[lang === "hi" ? "hi" : "en"].planetsSub}>
+          <div className="grid gap-6 pb-6 xl:grid-cols-2">
+            <PlanetTable who={a?.name || t.p1} planets={match.planets.boy} lang={lang} />
+            <PlanetTable who={b?.name || t.p2} planets={match.planets.girl} lang={lang} />
+          </div>
+        </Section>
+      )}
 
       {/* The admin's long message for this range */}
       {band && (band.description || band.working || band.careful || band.suggestion) && (

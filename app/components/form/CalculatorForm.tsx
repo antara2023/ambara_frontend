@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Lock, RotateCcw, Sparkles } from "lucide-react";
-import { birthToParams } from "~/lib/birth";
+import { birthToParams, useEditPrefill } from "~/lib/birth";
 import { useT } from "~/lib/i18n";
 import { withLang } from "~/lib/lang";
 import type { BirthDetails, CustomField, Lang } from "~/lib/types";
-import { useAppDispatch, useAppSelector } from "~/store";
+import { useAppDispatch } from "~/store";
 import { birthCleared, birthSaved } from "~/store/birthSlice";
 import { useToast } from "~/components/ui/Toaster";
 import { FORM_NEEDS, formOf } from "~/lib/western";
@@ -39,14 +39,13 @@ export function CalculatorForm({
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const toast = useToast();
-  const saved = useAppSelector((s) => s.birth.saved);
-  const hydrated = useAppSelector((s) => s.birth.hydrated);
+  const edit = useEditPrefill();
 
-  const [birth, setBirth] = useState<BirthDetails>(emptyBirth);
+  const [birth, setBirth] = useState<BirthDetails>(edit?.birth ?? emptyBirth);
   const [errors, setErrors] = useState<BirthErrors>({});
-  const [partner, setPartner] = useState<BirthDetails>(emptyBirth);
+  const [partner, setPartner] = useState<BirthDetails>(edit?.partner ?? emptyBirth);
   const [partnerErrors, setPartnerErrors] = useState<BirthErrors>({});
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>(edit?.answers ?? {});
   const [answerErrors, setAnswerErrors] = useState<Record<string, string>>({});
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
@@ -57,10 +56,7 @@ export function CalculatorForm({
   const hasStep2 = needs.partner || hasQuestions;
   const subtitle = kind === "dateOnly" ? t("formSubtitleDate") : kind === "numerology" ? t("formSubtitleNumerology") : kind === "coupleDate" ? t("formSubtitleCoupleDate") : t("formSubtitle");
 
-  // Pre-fill with the details saved on this device, unless the visitor already started typing
-  useEffect(() => {
-    if (hydrated && saved && !touched.current) setBirth(saved);
-  }, [hydrated, saved]);
+  // The form starts empty; it is only filled in when the visitor came here with "Edit details" (see useEditPrefill)
 
   const update = (b: BirthDetails) => {
     touched.current = true;
@@ -131,11 +127,12 @@ export function CalculatorForm({
               <p className="flex items-center gap-1.5 text-xs text-haze">
                 <Lock size={13} /> {t("privacyNote")}
               </p>
-              <div className="flex items-center gap-2">
+              {/* On a very narrow screen the two buttons wrap: "Reveal" on top, "Clear" under it, never cut off */}
+              <div className="flex w-full flex-wrap-reverse items-center gap-2 sm:w-auto sm:flex-nowrap">
                 {(birth.name || birth.dob || birth.place) && (
                   <button
                     type="button"
-                    className="btn-ghost !px-3 !py-2 text-sm"
+                    className="btn-ghost shrink-0 !px-3 !py-2 text-sm"
                     onClick={() => {
                       touched.current = true;
                       dispatch(birthCleared());
@@ -146,7 +143,7 @@ export function CalculatorForm({
                     <RotateCcw size={14} /> {t("clearForm")}
                   </button>
                 )}
-                <button type="submit" className="btn-primary w-full sm:w-auto">
+                <button type="submit" className="btn-primary min-w-[10.5rem] flex-1 sm:w-auto sm:flex-none">
                   {hasStep2 ? t("next") : t("calculate")} {hasStep2 ? <ArrowRight size={18} /> : <Sparkles size={17} />}
                 </button>
               </div>

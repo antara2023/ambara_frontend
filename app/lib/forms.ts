@@ -124,19 +124,47 @@ This is a genuinely good sign for you. Even so, a name-based score has its limit
   },
 ];
 
-/** Starting text of a new Kundli-matching form (all editable). Date, time and place of birth are already added because the
- *  matching provider needs them for both people. */
-export const defaultMatchForm = (lang: Lang): MatchForm => ({
-  title: translate(lang, "formTitle"),
-  subtitle: translate(lang, "formSubtitle"),
-  person1Title: "Person 1 (Boy)",
-  person2Title: "Person 2 (Girl)",
-  buttonLabel: "Match Kundli",
-  fields: ["name", "dob", "tob", "pob"],
-  questions: [],
-  intro: DEFAULT_MATCH_INTRO,
-  bands: defaultMatchBands(),
-});
+/** The six Kundli matching pages, in the order of the tabs. Each is one calculator with a fixed slug and a fixed address. */
+export type KundliPage = { slug: string; path: string; label: string; h1: string; subtitle: string; button: string; person1: string; person2: string; time: boolean; note?: string };
+export const KUNDLI_PAGES: KundliPage[] = [
+  { slug: "kundli-matching", path: "/kundli-matching", label: "Kundli Matching", h1: "Kundli Matching", subtitle: "", button: "Match Kundli", person1: "Person 1 (Boy)", person2: "Person 2 (Girl)", time: true },
+  { slug: "matching-by-name", path: "/kundli-matching/matching-by-name", label: "Matching by Name", h1: "Gun Milan by Name: Kundali Matching by Name", subtitle: "Find your marriage compatibility score instantly using Vedic Guna Milan calculations.", button: "Match Kundli by Name", person1: "Person 1 (Boy)", person2: "Person 2 (Girl)", time: false },
+  {
+    slug: "matching-without-birth-time",
+    path: "/kundli-matching/matching-without-birth-time",
+    label: "Matching Without Birth Time",
+    h1: "Kundali Matching Without Birth Time", subtitle: "Generate Guna Milan reports based on your date of birth using central planetary offsets.",
+    button: "Match Kundli Without Birth Time",
+    person1: "Person 1 (Boy)",
+    person2: "Person 2 (Girl)",
+    time: false,
+    note: "No birth time? No problem. Since the exact hour is unknown, this tool casts Moon and Nakshatra charts using a standard sunrise offset (12:00 PM standard calculation coordinates). This delivers highly reliable compatibility scoring for Guna Milan.",
+  },
+  { slug: "matching-for-marriage", path: "/kundli-matching/matching-for-marriage", label: "Matching for Marriage", h1: "Kundali Matching for Marriage", subtitle: "Comprehensive Guna Milan compatibility report for marriage harmony.", button: "Match Kundli for Marriage", person1: "Person 1 (Boy)", person2: "Person 2 (Girl)", time: true },
+  { slug: "guna-milan-scores", path: "/kundli-matching/guna-milan-scores", label: "Guna Milan Scores", h1: "Guna Milan Score Meanings", subtitle: "Calculate your compatibility score and learn what 18, 24, or 28 gunas matched mean for your future.", button: "Calculate Guna Milan Score", person1: "Person 1 (Boy)", person2: "Person 2 (Girl)", time: true },
+  { slug: "ashtakoota", path: "/kundli-matching/ashtakoota", label: "Ashtakoota (8 Kootas)", h1: "8 Kootas in Kundali Matching", subtitle: "Deep-dive into the Ashtakoot Milan framework and calculate points out of 36.", button: "Check Ashtakoota Score", person1: "Person 1", person2: "Person 2", time: true },
+];
+export const KUNDLI_SLUG = "kundli-matching";
+export const kundliPage = (slug?: string) => KUNDLI_PAGES.find((p) => p.slug === slug);
+/** Fields the match cannot work without (the pages that skip the time use noon) */
+export const matchRequired = (slug?: string): BirthFieldKey[] => (kundliPage(slug)?.time === false ? ["dob", "pob"] : MATCH_REQUIRED);
+
+/** Starting text of a new Kundli-matching page (all editable). The matching provider needs date and place of birth for both
+ *  people, and the time too on the pages that ask for it. */
+export const defaultMatchForm = (lang: Lang, slug = KUNDLI_SLUG): MatchForm => {
+  const pg = kundliPage(slug) ?? KUNDLI_PAGES[0];
+  return {
+    title: translate(lang, "formTitle"),
+    subtitle: translate(lang, "formSubtitle"),
+    person1Title: pg.person1,
+    person2Title: pg.person2,
+    buttonLabel: pg.button,
+    fields: pg.time ? ["name", "dob", "tob", "pob"] : ["name", "dob", "pob"],
+    questions: [],
+    intro: pg.note ?? "",
+    bands: defaultMatchBands(),
+  };
+};
 
 /** The matching form as two person forms, which is what the result page and the validation work with. */
 export const matchToForms = (m: MatchForm): FormDef[] => [
@@ -144,5 +172,3 @@ export const matchToForms = (m: MatchForm): FormDef[] => [
   { id: "m2", title: m.person2Title, subtitle: "", fields: m.fields, questions: m.questions },
 ];
 
-/** The one calculator that powers the /kundli-matching page. */
-export const KUNDLI_SLUG = "kundli-matching";

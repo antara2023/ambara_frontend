@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ArrowUpRight } from "lucide-react";
 import { Icon } from "~/components/ui/Icon";
 import { cardTitle, examLabel, examKey, type IconName } from "~/lib/catalog";
+import type { HubItem } from "~/lib/docCatalog";
 import { withLang } from "~/lib/lang";
 import type { ToolDef } from "~/lib/tools";
 import type { CalculatorListItem, Lang } from "~/lib/types";
@@ -17,8 +18,26 @@ function Badge({ icon, hue }: { icon: IconName; hue: number }) {
   );
 }
 
-export function CalculatorCard({ item, lang, icon, hue }: { item: CalculatorListItem; lang: Lang; icon: IconName; hue: number }) {
+/** Same pastel colours as the home page's Most popular cards */
+export const POPULAR_TILES = ["#ffe08a", "#d9ccff", "#bfe0ff", "#ffc9dc", "#c8f0d8", "#ffd9b8"];
+
+export function CalculatorCard({ item, lang, icon, hue, tile }: { item: CalculatorListItem; lang: Lang; icon: IconName; hue: number; tile?: number }) {
   const description = item.listing?.shortDescription || item.hero?.subtitle || "";
+  // With `tile`, the card looks like the home page's popular cards: coloured, icon beside the title
+  if (tile !== undefined) {
+    return (
+      <Link to={withLang(lang, `/calculators/${item.slug}`)} className="pop-card pop-card-big group h-full" style={{ background: POPULAR_TILES[tile % POPULAR_TILES.length] }}>
+        <span className="flex items-center gap-3.5">
+          <span aria-hidden className="pop-glyph" style={{ width: 48, height: 48, background: "#ffffff" }}>
+            <Icon name={icon} size={21} strokeWidth={2.2} />
+          </span>
+          <span className="min-w-0 flex-1 text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{cardTitle(item)}</span>
+          <ArrowUpRight size={22} aria-hidden className="shrink-0 self-start" />
+        </span>
+        {description && <span className="line-clamp-3 text-sm font-medium leading-snug opacity-85 sm:text-base">{description}</span>}
+      </Link>
+    );
+  }
   return (
     <Link to={withLang(lang, `/calculators/${item.slug}`)} className="pop-card pop-card-small group h-full" style={{ "--tile": tileOf(hue) } as React.CSSProperties}>
       <span className="flex items-start justify-between gap-3">
@@ -27,6 +46,22 @@ export function CalculatorCard({ item, lang, icon, hue }: { item: CalculatorList
       </span>
       <span className="text-lg font-extrabold leading-tight tracking-tight">{cardTitle(item)}</span>
       {description && <span className="line-clamp-3 text-[0.95rem] font-medium leading-snug text-mist">{description}</span>}
+    </Link>
+  );
+}
+
+/** A calculator card in its category's colours: tint as background, main colour for icon, title and border. */
+export function ColorCard({ item, lang, big }: { item: HubItem; lang: Lang; big?: boolean }) {
+  return (
+    <Link to={withLang(lang, item.path)} className={`cat-card group h-full ${big ? "cat-card-big" : ""}`} style={{ "--cat": item.color, "--tint": item.tint } as React.CSSProperties}>
+      <span className="flex items-center gap-3">
+        <span aria-hidden className="cat-icon">
+          <Icon name={item.icon} size={big ? 22 : 19} strokeWidth={2.2} />
+        </span>
+        <span className="cat-title min-w-0 flex-1">{item.title}</span>
+        <ArrowUpRight size={20} aria-hidden className="shrink-0 self-start transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      </span>
+      {item.description && <span className="cat-desc line-clamp-2">{item.description}</span>}
     </Link>
   );
 }

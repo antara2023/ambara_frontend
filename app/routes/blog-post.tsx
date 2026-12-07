@@ -56,6 +56,27 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
     path: `/blog/${post.slug}`,
     title,
     description,
+    // Same order as Vedaz: the post's own picture, then the SEO plugin's, then the default image
+    image: post.featuredMedia?.url || rankMath?.ogImage || undefined,
+    imageAlt: post.featuredMedia?.alt || post.title,
+    ogType: "article",
+    article: { publishedTime: post.date, modifiedTime: post.modified, author: post.author?.name, section: post.categories?.[0]?.name },
+    // BlogPosting schema, as on Vedaz (Rank Math's own schema, added below, is kept as well)
+    jsonLd: [
+      {
+        "@type": "BlogPosting",
+        headline: post.title,
+        description,
+        author: { "@type": "Person", name: post.author?.name || "Ambara Editorial Team" },
+        publisher: { "@type": "Organization", name: "Ambara", logo: { "@type": "ImageObject", url: `${env?.siteUrl || ""}/og/default.png` } },
+        datePublished: post.date,
+        dateModified: post.modified || post.date,
+        mainEntityOfPage: `${env?.siteUrl || ""}${lang === "hi" ? "/hi" : ""}/blog/${post.slug}`,
+        ...(post.featuredMedia?.url || rankMath?.ogImage ? { image: post.featuredMedia?.url || rankMath?.ogImage } : {}),
+        ...(post.categories?.[0] ? { articleSection: post.categories[0].name } : {}),
+        ...(post.readingTimeMinutes ? { timeRequired: `PT${post.readingTimeMinutes}M` } : {}),
+      },
+    ],
     breadcrumbs: [
       { name: "Ambara", path: "/" },
       { name: "Blogs", path: "/blogs" },

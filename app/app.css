@@ -539,9 +539,9 @@ html[lang="hi"] .pop-h1 {
   transition: transform 0.12s, box-shadow 0.12s, background 0.15s, color 0.15s;
 }
 .pop-card-big {
-  min-height: 10.5rem;
-  gap: 1rem;
-  padding: 1.4rem;
+  min-height: 0;
+  gap: 0.75rem;
+  padding: 1.2rem 1.4rem;
   border-radius: 1.5rem;
   color: var(--p-ink);
   box-shadow: 5px 5px 0 var(--p-shadow);
@@ -613,7 +613,7 @@ html[lang="hi"] .pop-h1 {
 /* Phones: tighter cards, form and fields so more fits on one screen (field text stays 16px so iOS does not zoom) */
 @media (max-width: 639px) {
   .pop .pop-card-big {
-    min-height: 8.5rem;
+    min-height: 0;
     padding: 1.1rem;
     border-radius: 1.25rem;
     box-shadow: 4px 4px 0 var(--p-shadow);
@@ -958,4 +958,246 @@ html[lang="hi"] .pop-h1 {
   .pop .pop-form .panel h2 {
     font-size: 1.4rem;
   }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Home hero: tighter spacing so the form and title fit one screen. Only spacing changes (padding, gaps, margins);
+   font sizes and the design stay as they are.
+   --------------------------------------------------------------------------------------------------------------- */
+@media (min-width: 640px) {
+  .pop .pop-form .panel {
+    padding: 1.15rem 1.5rem !important;
+  }
+  .pop .pop-form .panel > div.mb-6 {
+    margin-bottom: 0.75rem;
+  }
+  .pop .pop-form .panel h2 + p {
+    margin-top: 0.15rem;
+  }
+  .pop .pop-form .field {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  .pop .pop-form .gap-4 {
+    gap: 0.65rem 1rem;
+  }
+  .pop .pop-form .gap-1\.5 {
+    gap: 0.25rem;
+  }
+  .pop .pop-form [role="radiogroup"] label {
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+  }
+  .pop .pop-form form .mt-7 {
+    margin-top: 0.85rem;
+  }
+  .pop .pop-form .btn-primary {
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+}
+@media (min-width: 1024px) {
+  .pop-home > section:first-child {
+    padding-top: 1.75rem;
+    padding-bottom: 1.5rem;
+  }
+}
+/* Less empty space between the home hero and the footer line */
+body:has(.pop-home) footer {
+  margin-top: 2rem;
+}
+
+/* Phones: the home hero shows the heading and the whole form on the first screen. Spacing only; the 16px field text stays
+   (iOS zooms into smaller fields). Date and time sit side by side, as on larger screens. */
+@media (max-width: 639px) {
+  .pop .pop-form .panel {
+    padding: 1rem !important;
+  }
+  .pop .pop-form .panel > div.mb-6 {
+    margin-bottom: 0.6rem;
+  }
+  .pop .pop-form .panel h2 {
+    font-size: 1.3rem;
+  }
+  .pop .pop-form .panel h2 + p {
+    margin-top: 0.1rem;
+    font-size: 0.85rem;
+  }
+  .pop .pop-form .field {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  .pop .pop-form .gap-4 {
+    gap: 0.55rem 0.7rem;
+  }
+  .pop .pop-form .gap-1\.5 {
+    gap: 0.2rem;
+  }
+  .pop .pop-form [role="radiogroup"] label {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+  }
+  .pop .pop-form form .mt-7 {
+    margin-top: 0.7rem;
+  }
+  .pop .pop-form .btn-primary {
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+}
+@media (min-width: 360px) and (max-width: 639px) {
+  .pop .pop-form form > div.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pop .pop-form form > div.grid > .sm\:col-span-2 {
+    grid-column: span 2 / span 2;
+  }
+}
+
+/* Phones: the same compact form spacing on every calculator page, so the heading and the form fit one screen */
+@media (max-width: 639px) {
+  .pop main form .field {
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
+  }
+  .pop main .panel:has(> form),
+  .pop main .panel:has(> div > form) {
+    padding: 1rem;
+  }
+}
+@media (min-width: 360px) and (max-width: 639px) {
+  .pop main form > div.grid.gap-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem 0.7rem;
+  }
+  .pop main form > div.grid.gap-4 > .sm\:col-span-2 {
+    grid-column: span 2 / span 2;
+  }
+}
+
+/* Very narrow phones (down to 280px): the form column shrinks to the screen instead of growing with its contents */
+@media (max-width: 639px) {
+  .pop main form > div.grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pop main form .field,
+  .pop main form [role="radiogroup"] label {
+    min-width: 0;
+  }
+  .pop main form [role="radiogroup"] label {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+}
+@media (min-width: 360px) and (max-width: 639px) {
+  .pop main form > div.grid.gap-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- Category colour cards (calculator hub). --cat = icon, title and border; --tint = card background ---- */
+.cat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1.1rem;
+  background: var(--tint);
+  border: 2px solid var(--cat);
+  color: var(--cat);
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cat-card:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--cat);
+}
+.cat-card:focus-visible {
+  outline: 3px solid var(--cat);
+  outline-offset: 3px;
+}
+.cat-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid var(--cat);
+  color: var(--cat);
+}
+.cat-title {
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--cat);
+}
+.cat-desc {
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #374151;
+}
+.cat-card-big {
+  padding: 1.15rem 1.25rem;
+}
+.cat-card-big .cat-icon {
+  width: 3rem;
+  height: 3rem;
+}
+.cat-card-big .cat-title {
+  font-size: 1.2rem;
+}
+@media (min-width: 640px) {
+  .cat-card-big .cat-title {
+    font-size: 1.35rem;
+  }
+}
+
+/* ---- Theme switch: the new theme spreads in a circle from the sun/moon button (see ThemeToggle.tsx) ---- */
+.theme-switching::view-transition-old(root),
+.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.theme-switching::view-transition-old(root) {
+  z-index: 1;
+}
+.theme-switching::view-transition-new(root) {
+  z-index: 2;
+  animation: theme-reveal 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y));
+  }
+}
+/* Colour transitions of buttons and cards would still be fading while the picture is taken */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+/* ---- Card hover: the icon hops up, tilts, lands with a squash and settles (replays on every hover) ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .cat-card:hover .cat-icon,
+  .cat-card:focus-visible .cat-icon {
+    animation: icon-hop 0.75s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+    transform-origin: 50% 100%; /* squash against the "floor" */
+  }
+}
+@keyframes icon-hop {
+  0% { transform: translateY(0) rotate(0) scale(1, 1); }
+  12% { transform: translateY(0) rotate(0) scale(1.18, 0.82); } /* crouch */
+  38% { transform: translateY(-16px) rotate(-14deg) scale(0.92, 1.12); } /* jump */
+  55% { transform: translateY(-6px) rotate(10deg) scale(1, 1); }
+  68% { transform: translateY(0) rotate(0) scale(1.16, 0.84); } /* land */
+  82% { transform: translateY(-5px) rotate(-5deg) scale(0.97, 1.04); } /* little bounce */
+  100% { transform: translateY(0) rotate(0) scale(1, 1); }
 }

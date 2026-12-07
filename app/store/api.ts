@@ -138,11 +138,12 @@ export const api = createApi({
     login: b.mutation<{ token: string; admin: { id: string; email: string; name: string; role: string } }, { email: string; password: string }>({
       query: (body) => ({ url: "/admin/auth/login", method: "POST", body }),
     }),
-    adminList: b.query<AdminListItem[], { lang?: Lang; q?: string }>({
-      query: ({ lang, q }) => {
+    adminList: b.query<AdminListItem[], { lang?: Lang; q?: string; kind?: "standard" | "matching" }>({
+      query: ({ lang, q, kind }) => {
         const p = new URLSearchParams();
         if (lang) p.set("lang", lang);
         if (q) p.set("q", q);
+        if (kind) p.set("kind", kind);
         return `/admin/calculators?${p}`;
       },
       providesTags: [{ type: "Calculator", id: "LIST" }],

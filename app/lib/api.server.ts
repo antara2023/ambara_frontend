@@ -1,3 +1,4 @@
+import { KUNDLI_PAGES } from "~/lib/forms";
 // Backend calls made by the website server (loaders). Errors become proper HTTP responses for the error boundary.
 import { data } from "react-router";
 import { serverEnv } from "./env.server";
@@ -56,12 +57,19 @@ async function get<T>(path: string): Promise<T> {
   }
   const body = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !body?.success) {
-    throw data({ message: body?.message || "Something went wrong." }, { status: res.status === 404 ? 404 : 502 });
+    throw data({ message: body?.message || "Something went wrong." }, { status: res.status === 404 || res.status === 410 ? res.status : 502 });
   }
   return body.data;
 }
 
 export const fetchCalculatorList = (lang: Lang) => get<CalculatorListItem[]>(`/calculators?lang=${lang}`);
+
+/** The Kundli matching pages that are live. They are not part of the calculators list above. */
+export const fetchMatchingList = (lang: Lang) =>
+  get<CalculatorListItem[]>(`/calculators?lang=${lang}&kind=matching`)
+    // A backend without `kind` answers with the normal calculators, so keep only the six matching pages
+    .then((list) => list.filter((c) => KUNDLI_PAGES.some((p) => p.slug === c.slug)))
+    .catch(() => [] as CalculatorListItem[]);
 
 export const fetchCalculator = (slug: string, lang: Lang) =>
   get<CalculatorContent>(`/calculators/${encodeURIComponent(slug)}?lang=${lang}`);

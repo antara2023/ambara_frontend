@@ -2,6 +2,7 @@ import { useState, useId } from "react";
 import { Link, useSearchParams } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 import {
+  ArrowLeft,
   Heart,
   Sparkles,
   Share2,
@@ -29,13 +30,17 @@ import {
 } from "~/lib/loveCalculator";
 import { langFromRequest, useLang, withLang } from "~/lib/lang";
 import { envFromMatches, seo } from "~/lib/seo";
+import { ogImagePath } from "~/lib/docCatalog";
 import { useToast } from "~/components/ui/Toaster";
 import { Reveal } from "~/components/ui/Reveal";
+import { IconBadge } from "~/components/ui/Icon";
+import { ResultButtons } from "~/components/result/ResultActions";
 import { Faqs } from "~/components/content/Faqs";
 import loveContent from "~/data/loveCalculatorContent.json";
 
 export const headers: Route.HeadersFunction = () => ({
-  "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=30",
+  // Always check with the server so a change saved in the admin shows on the next load (no CDN holds old copies)
+  "Cache-Control": "no-cache",
 });
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -88,6 +93,8 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
       { name: isHi ? "लव कैलकुलेटर" : "Love Calculator", path: "/calculators/love-calculator" },
     ],
     faqs: isHi ? undefined : loveContent.faqs,
+    image: ogImagePath("love-calculator"),
+    imageAlt: isHi ? "लव कैलकुलेटर" : "Love Calculator",
   });
 };
 
@@ -239,48 +246,39 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
   const heartId = useId().replace(/:/g, "");
 
   return (
-    <div className="relative min-h-screen py-10 sm:py-16">
-      {/* Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="mx-auto mb-8 max-w-4xl px-4 sm:px-6">
-        <ol className="flex items-center gap-2 text-xs text-mist sm:text-sm">
-          <li>
-            <Link to={withLang(lang, "/")} className="hover:text-star">
-              Ambara
-            </Link>
-          </li>
-          <ChevronRight size={14} className="text-haze" />
-          <li>
+    <div className="relative min-h-screen pb-10 pt-4 sm:pb-16 sm:pt-8 lg:pt-12">
+      {/* Header: same layout as the other calculator pages (breadcrumb, icon beside the title, subtitle); the result has its own */}
+      {!(result && !isEditing) && (
+        <header className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1 text-sm text-haze sm:mb-6">
             <Link to={withLang(lang, "/calculators")} className="hover:text-star">
               {isHi ? "कैलकुलेटर" : "Calculators"}
             </Link>
-          </li>
-          <ChevronRight size={14} className="text-haze" />
-          <li className="font-medium text-star" aria-current="page">
-            {isHi ? "लव कैलकुलेटर" : "Love Calculator"}
-          </li>
-        </ol>
-      </nav>
-
-      {/* Hero Header */}
-      <header className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-        <div className="inline-flex items-center gap-2 rounded-full border border-pink-500/25 bg-pink-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-pink-300">
-          <Heart size={14} className="fill-pink-400 text-pink-400 animate-pulse" />
-          <span>{isHi ? "सटीक लव कम्पैटिबिलिटी" : "Deterministic Cosmic Synergy"}</span>
-        </div>
-        <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight text-star sm:text-5xl md:text-6xl">
-          {isHi ? "लव कैलकुलेटर" : "Love Calculator"}
-        </h1>
-        <p className="mt-4 text-base text-mist sm:text-lg">
-          {isHi
-            ? "चार प्रमुख आयामों (प्रेम, शारीरिक आकर्षण, मित्रता, एवं संवाद) में अपनी सच्ची अनुकूलता और राशि तालमेल जानें।"
-            : "Explore your multi-dimensional compatibility across love, chemistry, friendship, and communication with optional zodiac insights."}
-        </p>
-      </header>
+            <ChevronRight size={14} />
+            <span className="text-mist" aria-current="page">
+              {isHi ? "लव कैलकुलेटर" : "Love Calculator"}
+            </span>
+          </nav>
+          <div className="flex items-center gap-5">
+            <div className="hidden shrink-0 sm:block">
+              <IconBadge name="heart" hue={345} size={56} />
+            </div>
+            <h1 className="font-display text-[1.65rem] font-semibold leading-[1.15] tracking-tight text-star sm:text-5xl sm:leading-[1.1]">
+              {isHi ? "लव कैलकुलेटर" : "Love Calculator"}
+            </h1>
+          </div>
+          <p className="mt-2 line-clamp-2 max-w-3xl text-base leading-relaxed text-mist sm:mt-5 sm:line-clamp-none sm:text-lg">
+            {isHi
+              ? "चार प्रमुख आयामों (प्रेम, शारीरिक आकर्षण, मित्रता, एवं संवाद) में अपनी सच्ची अनुकूलता और राशि तालमेल जानें।"
+              : "Explore your multi-dimensional compatibility across love, chemistry, friendship, and communication with optional zodiac insights."}
+          </p>
+        </header>
+      )}
 
       {/* Main Interactive Form Card: hidden on result screen */}
       {(!result || isEditing) && (
-        <section className="mx-auto mt-10 max-w-3xl px-4 sm:px-6">
-          <div className="panel relative overflow-hidden !rounded-3xl !bg-night/70 p-6 sm:p-10 backdrop-blur-xl">
+        <section className="mx-auto mt-5 max-w-7xl px-4 sm:mt-8 sm:px-6 lg:px-8"><div className="mx-auto max-w-4xl">
+          <div className="panel relative overflow-hidden !rounded-3xl !bg-night/70 p-4 sm:p-6 backdrop-blur-xl">
             {/* Decorative Background Glows */}
             <div
               aria-hidden
@@ -291,11 +289,11 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
               className="pointer-events-none absolute -bottom-20 -right-20 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl"
             />
 
-            <form onSubmit={handleCalculate} className="relative z-10 space-y-8">
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
+            <form onSubmit={handleCalculate} className="relative z-10 space-y-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
                 {/* Partner 1 Card */}
-                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 backdrop-blur-sm sm:p-6 transition-colors focus-within:border-pink-500/50">
-                  <div className="mb-4 flex items-center justify-between">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 backdrop-blur-sm transition-colors focus-within:border-pink-500/50">
+                  <div className="mb-3 flex items-center justify-between">
                     <span className="flex items-center gap-2 text-sm font-semibold text-pink-300">
                       <User size={16} />
                       {isHi ? "पार्टनर 1 (आप)" : "Partner 1 (You)"}
@@ -309,7 +307,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                     )}
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <div>
                       <label htmlFor="p1Name" className="block text-xs font-medium text-mist">
                         {isHi ? "पहला नाम" : "Full Name"}{" "}
@@ -322,7 +320,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                         value={partner1Name}
                         onChange={(e) => setPartner1Name(e.target.value)}
                         placeholder={isHi ? "उदा. राहुल" : "e.g. Alex"}
-                        className="mt-1.5 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
+                        className="mt-1.5 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
                       />
                     </div>
 
@@ -337,7 +335,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                           type="date"
                           value={partner1Dob}
                           onChange={(e) => setPartner1Dob(e.target.value)}
-                          className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
+                          className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
                         />
                       </div>
                     </div>
@@ -345,8 +343,8 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                 </div>
 
                 {/* Partner 2 Card */}
-                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 backdrop-blur-sm sm:p-6 transition-colors focus-within:border-pink-500/50">
-                  <div className="mb-4 flex items-center justify-between">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 backdrop-blur-sm transition-colors focus-within:border-pink-500/50">
+                  <div className="mb-3 flex items-center justify-between">
                     <span className="flex items-center gap-2 text-sm font-semibold text-pink-300">
                       <User size={16} />
                       {isHi ? "पार्टनर 2" : "Partner 2"}
@@ -360,7 +358,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                     )}
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <div>
                       <label htmlFor="p2Name" className="block text-xs font-medium text-mist">
                         {isHi ? "दूसरा नाम" : "Full Name"}{" "}
@@ -373,7 +371,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                         value={partner2Name}
                         onChange={(e) => setPartner2Name(e.target.value)}
                         placeholder={isHi ? "उदा. प्रिया" : "e.g. Jordan"}
-                        className="mt-1.5 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
+                        className="mt-1.5 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
                       />
                     </div>
 
@@ -388,7 +386,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                           type="date"
                           value={partner2Dob}
                           onChange={(e) => setPartner2Dob(e.target.value)}
-                          className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
+                          className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-star outline-none transition focus:border-pink-400 focus:bg-white/[0.08]"
                         />
                       </div>
                     </div>
@@ -397,7 +395,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
               </div>
 
               {/* Central Heart Animation Indicator */}
-              <div className="relative my-4 flex items-center justify-center">
+              <div className="relative flex items-center justify-center">
                 <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-pink-500/30 to-transparent" />
                 <motion.div
                   animate={{
@@ -409,9 +407,9 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                     ],
                   }}
                   transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-                  className="relative z-10 grid h-12 w-12 place-items-center rounded-full border border-pink-500/40 bg-night text-pink-400"
+                  className="relative z-10 grid h-9 w-9 place-items-center rounded-full border border-pink-500/40 bg-night text-pink-400"
                 >
-                  <Heart size={22} className="fill-pink-500" />
+                  <Heart size={17} className="fill-pink-500" />
                 </motion.div>
               </div>
 
@@ -422,10 +420,10 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
               )}
 
               {/* Submit Button */}
-              <div className="pt-2 text-center flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <div className="text-center flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <button
                   type="submit"
-                  className="btn-primary group relative inline-flex items-center gap-3 overflow-hidden !rounded-2xl !bg-gradient-to-r !from-pink-600 !via-rose-600 !to-amber-500 px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-pink-500/25 transition hover:scale-[1.02] hover:shadow-pink-500/40 active:scale-[0.98]"
+                  className="btn-primary group relative inline-flex items-center gap-3 overflow-hidden !rounded-2xl !bg-gradient-to-r !from-pink-600 !via-rose-600 !to-amber-500 px-8 py-3 text-base font-semibold text-white shadow-lg shadow-pink-500/25 transition hover:scale-[1.02] hover:shadow-pink-500/40 active:scale-[0.98]"
                 >
                   <Sparkles size={18} className="transition-transform group-hover:rotate-12" />
                   <span>{isHi ? "अनुकूलता स्कोर देखें" : "Calculate Compatibility"}</span>
@@ -448,37 +446,43 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
               </p>
             </form>
           </div>
+        </div>
         </section>
       )}
 
-      {/* Result Section */}
-      <AnimatePresence>
-        {result && !isEditing && (
-          <motion.section
-            id="love-result"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto mt-14 max-w-4xl px-4 sm:px-6"
-          >
-            <div className="panel relative overflow-hidden !rounded-3xl !bg-night/85 p-6 sm:p-10 backdrop-blur-xl border border-pink-500/30 shadow-2xl shadow-pink-950/30">
-              {/* Header */}
-              <div className="text-center">
-                <span className="inline-block rounded-full bg-pink-500/10 px-4 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300">
-                  {isHi ? "अनुकूलता परिणाम" : "Compatibility Report"}
-                </span>
-                <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-star sm:text-4xl md:text-5xl">
-                  {result.partner1Name} & {result.partner2Name}:{" "}
-                  <span className="text-pink-400">{result.overallScore}% Match</span>
-                </h2>
-                <p className="mt-3 text-base text-mist sm:text-lg">{result.overallTier}</p>
-              </div>
+      {/* Result: same layout as the other calculators' results (buttons + score card on the left, title and details on the right) */}
+      {result && !isEditing && (
+        <section id="love-result" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-6">
+            <div className="contents lg:flex lg:items-center lg:gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                aria-label={isHi ? "वापस" : "Back"}
+                className="col-start-1 row-start-1 grid h-11 w-11 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold lg:h-9 lg:w-9 lg:shrink-0"
+              >
+                <ArrowLeft size={18} />
+              </button>
+              <ResultButtons
+                onEdit={() => setIsEditing(true)}
+                title={isHi ? "लव कैलकुलेटर" : "Love Calculator"}
+                className="col-span-3 row-start-2 mt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:mt-0 lg:flex-nowrap lg:justify-start lg:gap-1.5 lg:[&>*]:!h-9 lg:[&>*]:!min-h-0 lg:[&>*]:!gap-1 lg:[&>*]:!px-2 lg:[&>*]:!text-xs lg:[&_svg]:!size-3.5"
+              />
+            </div>
+            <h1 className="col-start-2 row-start-1 text-balance text-center font-display text-3xl font-semibold tracking-tight text-star sm:text-4xl lg:col-start-2 lg:text-wrap lg:text-left">
+              {isHi ? "लव कैलकुलेटर" : "Love Calculator"}: {result.partner1Name} & {result.partner2Name}
+            </h1>
+          </div>
 
-              {/* Gauge & Main Percentage Display */}
-              <div className="my-10 flex flex-col items-center justify-center">
-                <div className="relative grid place-items-center">
-                  <svg width="220" height="220" viewBox="0 0 220 220" className="-rotate-90">
+          <div className="mt-6 grid items-start gap-6 sm:mt-8 lg:grid-cols-[340px_minmax(0,1fr)]">
+            {/* Score card */}
+            <aside className="flex flex-col gap-5 lg:sticky lg:top-24">
+              <div className="panel relative overflow-hidden p-6 text-center">
+                <p className="text-sm font-medium text-mist">
+                  {result.partner1Name} & {result.partner2Name}
+                </p>
+                <div className="relative mx-auto mt-3 grid w-fit place-items-center">
+                  <svg width="180" height="180" viewBox="0 0 220 220" className="-rotate-90">
                     <defs>
                       <linearGradient id={heartId} x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="#f43f5e" />
@@ -486,16 +490,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                         <stop offset="100%" stopColor="#f59e0b" />
                       </linearGradient>
                     </defs>
-                    {/* Background Ring */}
-                    <circle
-                      cx="110"
-                      cy="110"
-                      r="90"
-                      fill="none"
-                      stroke="rgba(255, 255, 255, 0.08)"
-                      strokeWidth="14"
-                    />
-                    {/* Animated Progress Ring */}
+                    <circle cx="110" cy="110" r="90" fill="none" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="14" />
                     <motion.circle
                       cx="110"
                       cy="110"
@@ -505,144 +500,74 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                       strokeWidth="14"
                       strokeLinecap="round"
                       initial={{ strokeDasharray: "0 565.48" }}
-                      animate={{
-                        strokeDasharray: `${(result.overallScore / 100) * 565.48} 565.48`,
-                      }}
+                      animate={{ strokeDasharray: `${(result.overallScore / 100) * 565.48} 565.48` }}
                       transition={{ duration: 1.5, ease: [0.22, 1, 0.36, 1] }}
                     />
                   </svg>
-
-                  {/* Inside Circle Content */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <Heart size={26} className="fill-pink-500 text-pink-500 animate-pulse" />
-                    <span className="font-display text-5xl font-extrabold tracking-tight text-star">
-                      {result.overallScore}%
-                    </span>
-                    <span className="text-xs uppercase tracking-wider text-haze">
-                      {isHi ? "कुल स्कोर" : "Overall Match"}
-                    </span>
+                    <Heart size={22} className="fill-pink-500 text-pink-500 animate-pulse" />
+                    <span className="font-display text-4xl font-extrabold tracking-tight text-star">{result.overallScore}%</span>
+                    <span className="text-[0.65rem] uppercase tracking-wider text-haze">{isHi ? "कुल स्कोर" : "Overall Match"}</span>
                   </div>
-
-                  <div
-                    aria-hidden
-                    className="absolute inset-8 -z-10 rounded-full bg-pink-500/20 blur-2xl"
-                  />
+                  <div aria-hidden className="absolute inset-8 -z-10 rounded-full bg-pink-500/20 blur-2xl" />
                 </div>
+                <p className="mt-4 text-sm leading-relaxed text-mist">{result.overallTier}</p>
+                <button onClick={handleReset} className="btn-ghost mt-5 !h-9 !min-h-0 !gap-1.5 !px-3 text-xs">
+                  <RotateCcw size={14} /> {isHi ? "नया मिलान देखें" : "Calculate Another"}
+                </button>
               </div>
+            </aside>
 
-              {/* 4 Multi-dimensional Breakdowns */}
-              <div className="mt-8">
-                <h3 className="mb-4 text-center font-display text-xl font-semibold text-star sm:text-2xl">
+            {/* Details */}
+            <div className="min-w-0 space-y-6">
+              <div>
+                <h2 className="mb-4 font-display text-xl font-semibold text-star sm:text-2xl">
                   {isHi ? "चार प्रमुख आयामों का विश्लेषण" : "Multi-Dimensional Compatibility Breakdown"}
-                </h3>
+                </h2>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {result.dimensions.map((dim) => (
-                    <DimensionProgressBar
-                      key={dim.id}
-                      name={dim.name}
-                      score={dim.score}
-                      description={dim.description}
-                      hue={dim.hue}
-                    />
+                    <DimensionProgressBar key={dim.id} name={dim.name} score={dim.score} description={dim.description} hue={dim.hue} />
                   ))}
                 </div>
               </div>
 
-              {/* Optional Astrological / Elemental Synergy */}
               {result.astrologicalSynergy && (
-                <div className="mt-10 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-6 backdrop-blur-md">
+                <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 backdrop-blur-md sm:p-6">
                   <div className="flex items-center gap-2.5 text-amber-300">
                     <Sparkles size={18} />
                     <h3 className="font-display text-lg font-semibold sm:text-xl">
                       {isHi ? "राशि एवं तत्वीय अनुकूलता (Zodiac Synergy)" : "Zodiac & Elemental Synergy"}
                     </h3>
                   </div>
-
                   <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {/* Partner 1 Sign */}
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                      <p className="text-xs text-mist">{result.partner1Name}</p>
-                      <div className="mt-1 flex items-center gap-2">
-                        <span className="text-2xl">{result.astrologicalSynergy.partner1.symbol}</span>
-                        <div>
-                          <p className="font-semibold text-star">
-                            {result.astrologicalSynergy.partner1.sign}
-                          </p>
-                          <p className="flex items-center gap-1.5 text-xs text-mist">
-                            <ElementIcon element={result.astrologicalSynergy.partner1.element} size={13} />
-                            <span>{result.astrologicalSynergy.partner1.element} Element</span>
-                          </p>
+                    {[
+                      { name: result.partner1Name, z: result.astrologicalSynergy.partner1 },
+                      { name: result.partner2Name, z: result.astrologicalSynergy.partner2 },
+                    ].map(({ name, z }) => (
+                      <div key={name} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                        <p className="text-xs text-mist">{name}</p>
+                        <div className="mt-1 flex items-center gap-2">
+                          <span className="text-2xl">{z.symbol}</span>
+                          <div>
+                            <p className="font-semibold text-star">{z.sign}</p>
+                            <p className="flex items-center gap-1.5 text-xs text-mist">
+                              <ElementIcon element={z.element} size={13} />
+                              <span>{z.element} Element</span>
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    </div>
-
-                    {/* Partner 2 Sign */}
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                      <p className="text-xs text-mist">{result.partner2Name}</p>
-                      <div className="mt-1 flex items-center gap-2">
-                        <span className="text-2xl">{result.astrologicalSynergy.partner2.symbol}</span>
-                        <div>
-                          <p className="font-semibold text-star">
-                            {result.astrologicalSynergy.partner2.sign}
-                          </p>
-                          <p className="flex items-center gap-1.5 text-xs text-mist">
-                            <ElementIcon element={result.astrologicalSynergy.partner2.element} size={13} />
-                            <span>{result.astrologicalSynergy.partner2.element} Element</span>
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+                    ))}
                   </div>
-
-                  <div className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3.5 text-center sm:text-left">
-                    <p className="text-sm font-medium text-amber-200">
-                      ✨ {result.astrologicalSynergy.insight}
-                    </p>
+                  <div className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3.5">
+                    <p className="text-sm font-medium text-amber-200">✨ {result.astrologicalSynergy.insight}</p>
                   </div>
                 </div>
               )}
-
-              {/* Action & Sharing Buttons */}
-              <div className="mt-10 flex flex-wrap items-center justify-center gap-4 border-t border-white/10 pt-8">
-                <button
-                  onClick={handleCopyLink}
-                  className="btn-secondary inline-flex items-center gap-2 !rounded-xl !px-5 !py-2.5 text-sm"
-                >
-                  {copied ? <Check size={16} className="text-emerald-400" /> : <Copy size={16} />}
-                  <span>{copied ? (isHi ? "कॉपी हो गया!" : "Copied!") : isHi ? "लिंक कॉपी करें" : "Copy Result Link"}</span>
-                </button>
-
-                <button
-                  onClick={handleWhatsAppShare}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-500 active:scale-95 shadow-md shadow-emerald-950/40"
-                >
-                  <Share2 size={16} />
-                  <span>{isHi ? "WhatsApp पर शेयर करें" : "Share on WhatsApp"}</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setIsEditing(true);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="btn-secondary inline-flex items-center gap-2 !rounded-xl !px-5 !py-2.5 text-sm"
-                >
-                  <RotateCcw size={15} />
-                  <span>{isHi ? "विवरण बदलें" : "Edit Names"}</span>
-                </button>
-
-                <button
-                  onClick={handleReset}
-                  className="btn-ghost inline-flex items-center gap-2 !rounded-xl !px-4 !py-2.5 text-sm text-mist hover:text-star"
-                >
-                  <RotateCcw size={15} />
-                  <span>{isHi ? "नया मिलान देखें" : "Calculate Another"}</span>
-                </button>
-              </div>
             </div>
-          </motion.section>
-        )}
-      </AnimatePresence>
+          </div>
+        </section>
+      )}
 
       {/* Editorial Article Section commented out. To restore: set showEditorial to true */}
       {false && (

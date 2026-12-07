@@ -13,6 +13,11 @@ export default [
     // Kundli matching is its own section (not part of Calculators): its calculator has the slug "kundli-matching"
     ...localized("kundli-matching", "routes/calculator.tsx", "kundli-matching"),
     ...localized("kundli-matching/result", "routes/result.tsx", "kundli-matching-result"),
+    // The other five Kundli matching pages: /kundli-matching/matching-by-name, ... (see KUNDLI_PAGES)
+    ...localized("kundli-matching/:page", "routes/calculator.tsx", "kundli-page"),
+    ...localized("kundli-matching/:page/result", "routes/result.tsx", "kundli-page-result"),
+    // Addresses from the doc (/calculators/kundli-matching/by-name ...) redirect to the pages above
+    ...localized("calculators/kundli-matching/:sub", "routes/kundli-alias.tsx", "kundli-alias"),
     ...localized("calculators", "routes/calculators.tsx", "calculators"),
     ...localized("calculators/love-calculator", "routes/love-calculator.tsx", "love-calculator"),
     ...localized("calculators/:slug", "routes/calculator.tsx", "calculator"),
@@ -28,6 +33,7 @@ export default [
   layout("routes/admin/layout.tsx", [
     route("admin", "routes/admin/calculators.tsx"),
     route("admin/kundli-matching", "routes/admin/edit.tsx", { id: "admin-kundli" }),
+    route("admin/kundli-matching/:page", "routes/admin/edit.tsx", { id: "admin-kundli-page" }),
     route("admin/calculators/new", "routes/admin/edit.tsx", { id: "admin-new" }),
     route("admin/calculators/:calculatorId", "routes/admin/edit.tsx", { id: "admin-edit" }),
   ]),

@@ -4,12 +4,13 @@ import { ArrowLeft, CalendarHeart, RotateCw } from "lucide-react";
 import type { Route } from "./+types/result";
 import { fetchCalculator } from "~/lib/api.server";
 import { isCompleteBirth, paramsToBirth } from "~/lib/birth";
-import { KUNDLI_SLUG, matchToForms, peopleNeeds } from "~/lib/forms";
+import { KUNDLI_SLUG, kundliPage, matchToForms, peopleNeeds } from "~/lib/forms";
 import { useT } from "~/lib/i18n";
 import { langFromRequest, withLang } from "~/lib/lang";
 import { mapCalculatorResultToBlocks } from "~/lib/result/mapBlocks";
 import { toLine } from "~/lib/result/toText";
 import type { ScoreBlock } from "~/lib/result/blocks.types";
+import { ogImagePath } from "~/lib/docCatalog";
 import { envFromMatches, seo } from "~/lib/seo";
 import type { KarakaRank } from "~/lib/types";
 import { errorMessage, useCalculatorResultQuery } from "~/store/api";
@@ -25,15 +26,18 @@ import { MatchResultView } from "~/components/result/MatchResult";
 export async function loader({ request, params }: Route.LoaderArgs) {
   const lang = langFromRequest(request);
   const onKundliPage = params.slug === undefined;
-  const content = await fetchCalculator(params.slug ?? KUNDLI_SLUG, lang);
+  const kslug = params.page ?? KUNDLI_SLUG;
+  if (onKundliPage && !kundliPage(kslug)) throw new Response("Not found", { status: 404 });
+  const content = await fetchCalculator(params.slug ?? kslug, lang);
   const matching = content.formMode === "matching";
+  const kpath = kundliPage(content.slug)?.path ?? "/kundli-matching";
   if (matching !== onKundliPage) throw new Response("Not found", { status: 404 });
-  const self = matching ? "/kundli-matching/result" : `/calculators/${content.slug}/result`;
-  const other = matching ? "/kundli-matching/result" : content.alternate ? `/calculators/${content.alternate.slug}/result` : null;
+  const self = matching ? `${kpath}/result` : `/calculators/${content.slug}/result`;
+  const other = matching ? `${kpath}/result` : content.alternate ? `/calculators/${content.alternate.slug}/result` : null;
   const search = new URL(request.url).search;
   return {
     lang,
-    calc: { formPath: matching ? "/kundli-matching" : `/calculators/${content.slug}`, slug: content.slug, calculatorId: content.calculatorId, name: content.name, title: content.hero?.h1 || content.name, type: content.compute?.calculatorType, forms: content.formMode === "matching" && content.matchForm ? matchToForms(content.matchForm) : content.forms || [] },
+    calc: { formPath: matching ? kpath : `/calculators/${content.slug}`, slug: content.slug, calculatorId: content.calculatorId, name: content.name, title: content.hero?.h1 || content.name, type: content.compute?.calculatorType, forms: content.formMode === "matching" && content.matchForm ? matchToForms(content.matchForm) : content.forms || [] },
     questions: (content.customFields || []).map((f) => ({ name: f.name, label: f.label })),
     alternate: { en: lang === "en" ? self + search : other && other + search, hi: lang === "hi" ? self + search : other && other + search },
   };
@@ -42,7 +46,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 // Personal readings are never indexed
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   loaderData
-    ? seo({ env: envFromMatches(matches), lang: loaderData.lang, path: loaderData.alternate[loaderData.lang]?.split("?")[0] ?? `/calculators/${loaderData.calc.slug}/result`, title: loaderData.calc.title, noindex: true })
+    ? seo({ env: envFromMatches(matches), lang: loaderData.lang, path: loaderData.alternate[loaderData.lang]?.split("?")[0] ?? `/calculators/${loaderData.calc.slug}/result`, title: loaderData.calc.title, description: `Your ${loaderData.calc.title} reading on Ambara: free Vedic astrology calculators.`, image: ogImagePath(loaderData.calc.slug), imageAlt: loaderData.calc.title, noindex: true })
     : [{ title: "Ambara" }];
 
 export default function ResultPage({ loaderData }: Route.ComponentProps) {
@@ -88,23 +92,37 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
   const rest = blocks.filter((b) => b.type !== "score");
   const karaka = calc.type === "charaKarakas" && data?.result?.all?.length ? { primary: data.result.primary as KarakaRank, all: data.result.all } : null;
 
+  const ready = complete && !error && !isFetching && !!data;
+  // The reading is shown in two columns (score card + details); loading, errors and the matching result are centred
+  const columns = ready && !data.result?.match;
+
   return (
     <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-12">
-      {/* Back button (icon only) and the title in one row; the empty column on the right keeps the title centred */}
-      <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3">
-        <Link
-          to={formPath}
-          aria-label={`${t("back")}: ${calc.title.split(/[:|–—]\s/)[0]}`}
-          title={calc.title.split(/[:|–—]\s/)[0]}
-          className="grid h-11 w-11 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold"
-        >
-          <ArrowLeft size={20} />
-        </Link>
-        <h1 className="text-balance text-center font-display text-3xl font-semibold tracking-tight text-star sm:text-4xl">{calc.title}</h1>
-        <span aria-hidden />
+      {/* Centred: back button + title, the buttons under them (always so on phones). With the two-column reading, large screens
+          use the same columns, so the buttons line up with the score card and the title starts where the details card starts */}
+      <div className={`grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 ${columns ? "lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-6" : "mx-auto max-w-4xl"}`}>
+        <div className={`contents ${columns ? "lg:flex lg:items-center lg:gap-1.5" : ""}`}>
+          <Link
+            to={formPath}
+            aria-label={`${t("back")}: ${calc.title.split(/[:|–—]\s/)[0]}`}
+            title={calc.title.split(/[:|–—]\s/)[0]}
+            className={`col-start-1 row-start-1 grid h-11 w-11 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold ${columns ? "lg:h-9 lg:w-9 lg:shrink-0" : ""}`}
+          >
+            <ArrowLeft size={18} />
+          </Link>
+          {/* Edit details, Share and WhatsApp, once the reading is shown */}
+          {ready && (
+            <ResultButtons
+              editTo={formPath}
+              title={calc.title}
+              className={`col-span-3 row-start-2 mt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 ${columns ? "lg:mt-0 lg:flex-nowrap lg:justify-start lg:gap-1.5 lg:[&>*]:!h-9 lg:[&>*]:!min-h-0 lg:[&>*]:!gap-1 lg:[&>*]:!px-2 lg:[&>*]:!text-xs lg:[&_svg]:!size-3.5" : ""}`}
+            />
+          )}
+        </div>
+        <h1 className={`col-start-2 row-start-1 text-balance text-center font-display text-3xl font-semibold tracking-tight text-star sm:text-4xl ${columns ? "lg:text-wrap lg:text-left" : ""}`}>{calc.title}</h1>
       </div>
 
-      <div className="mt-10">
+      <div className="mt-6 sm:mt-8">
         {!complete ? (
           <Problem text={t("missingDetails")} action={<Link to={formPath} className="btn-primary">{t("editDetails")}</Link>} />
         ) : error && !isFetching ? (
@@ -127,7 +145,7 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
             <LoadingOrbit />
           </div>
         ) : data.result?.match ? (
-          <MatchResultView match={data.result.match} lang={lang} editTo={formPath} title={calc.title} />
+          <MatchResultView match={data.result.match} lang={lang} />
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
             <aside className="flex flex-col gap-5 lg:sticky lg:top-24">
@@ -154,7 +172,6 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
                   ...Object.entries(answers).map(([k, v]) => ({ label: questions.find((q) => q.name === k)?.label || k, value: v })),
                 ]}
               />
-              <ResultButtons editTo={formPath} title={calc.title} />
             </aside>
 
             <div className="flex min-w-0 flex-col gap-5">

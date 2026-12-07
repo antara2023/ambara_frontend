@@ -3,98 +3,31 @@
 // Calculators, titles and links come from the database (catalog.ts / western.ts), exactly as on /calculators.
 import { useMemo } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight, Globe2, Sparkles, Star } from "lucide-react";
-import { buildHub, cardTitle } from "~/lib/catalog";
+import { Globe2, Sparkles, Star } from "lucide-react";
+import { buildDocHub } from "~/lib/docCatalog";
 import { useT } from "~/lib/i18n";
 import { withLang } from "~/lib/lang";
-import { TOOLS } from "~/lib/tools";
 import type { CalculatorListItem, Lang } from "~/lib/types";
+import { ColorCard } from "~/components/calc/Cards";
 import { CalculatorForm } from "~/components/form/CalculatorForm";
 import { LumiLauncher } from "~/components/lumi/LumiLauncher";
 
-const VS = "︎"; // text (not emoji) presentation for the symbols below
-const GLYPH: Record<string, string> = {
-  "birth-chart-calculator": "☉",
-  "big-three-calculator": "✶",
-  "sun-sign-calculator": "☉",
-  "moon-sign-calculator": "☽",
-  "rising-sign-calculator": "↑",
-  "zodiac-compatibility-calculator": "∞",
-  "synastry-chart-calculator": "☍",
-  "composite-chart-calculator": "⊕",
-  "venus-sign-calculator": "♀",
-  "mars-sign-calculator": "♂",
-  "black-moon-lilith-calculator": "⚸",
-  "midheaven-calculator": "MC",
-  "north-node-calculator": "☊",
-  "life-path-number-calculator": "7",
-  "astrocartography-calculator": "⌖",
-  "part-of-fortune-calculator": "⊗",
-  "jupiter-sign-calculator": "♃",
-  "lucky-number-calculator": "#",
-  "saturn-return-calculator": "♄",
-  "solar-return-calculator": "☀",
-  "transit-calculator": "⟳",
-  "mercury-retrograde-calculator": "☿",
-  "vedic-zodiac-sign-calculator": "✦",
-  "nakshatra-calculator": "✧",
-  atmakaraka: "☉",
-  darakaraka: "♡",
-};
-const glyphOf = (id: string) => (GLYPH[id] || "✦") + (GLYPH[id]?.length === 1 ? VS : "");
-
-/** Pastel tile colour per section (same in both themes; text on tiles is always dark). */
-const TILE: Record<string, string> = {
-  "core-chart": "#ffe08a",
-  love: "#ffc9dc",
-  career: "#c8f0d8",
-  timing: "#bfe0ff",
-  vedic: "#d9ccff",
-  more: "#ffd9b8",
-  tools: "#b9ecef",
-};
-const POPULAR_TILES = ["#ffe08a", "#d9ccff", "#bfe0ff", "#ffc9dc", "#c8f0d8", "#ffd9b8"];
-
-const descOf = (c: CalculatorListItem) => c.listing?.shortDescription || c.hero?.subtitle || "";
-
-function Glyph({ id, size = 40, tile }: { id: string; size?: number; tile: string }) {
-  const g = glyphOf(id);
-  return (
-    <span aria-hidden className="pop-glyph" style={{ width: size, height: size, background: tile, fontSize: g.length > 2 ? size * 0.36 : size * 0.44 }}>
-      {g}
-    </span>
-  );
-}
-
-export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang }) {
+export function PopHome({ list, matching, lang }: { list: CalculatorListItem[]; matching?: CalculatorListItem[]; lang: Lang }) {
   const t = useT();
-  const hub = useMemo(() => buildHub(list), [list]);
-  const total = hub.categories.reduce((n, c) => n + c.items.length, 0) + hub.core.length + hub.jaimini.length;
-  const more = [...hub.core, ...hub.jaimini];
+  const hub = useMemo(() => buildDocHub(list, lang, matching), [list, lang, matching]);
+  const total = hub.categories.reduce((n, c) => n + c.items.length, 0);
 
   // Hero form: the Birth Chart calculator (Nakshatra on Hindi pages, where the Western calculators are not available yet)
   const heroCalc =
     list.find((c) => c.calculatorId === "birth-chart-calculator") || list.find((c) => c.calculatorId === "nakshatra-calculator") || list[0];
   const heroType = heroCalc?.calculatorId === "birth-chart-calculator" ? "birthChart" : undefined;
 
-  const sections = [
-    ...hub.categories.map((c) => ({ key: c.key, title: c.title[lang], text: c.text[lang], items: c.items })),
-    ...(more.length ? [{ key: "more", title: t("homeMore"), text: t("homeMoreText"), items: more }] : []),
-  ];
-
-  const jump = (id: string) => (e: React.MouseEvent) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    e.preventDefault();
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 130, behavior: "smooth" });
-  };
-
   return (
     <div className="pop-home">
       {/* Hero */}
-      <section className="mx-auto grid max-w-7xl items-start gap-7 px-4 pb-10 pt-6 sm:gap-10 sm:px-6 sm:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:px-8 lg:pt-14">
+      <section className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-start gap-4 px-4 pb-8 pt-4 sm:gap-10 sm:px-6 sm:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:px-8 lg:pt-14">
         <div className="lg:sticky lg:top-28 lg:self-start lg:pt-4">
-          <div className="flex flex-wrap gap-2">
+          <div className="hidden flex-wrap gap-2 sm:flex">
             <span className="pop-pill inline-flex items-center gap-1.5" style={{ background: "#ffd66b" }}>
               <Star size={14} aria-hidden />
               {t("homeBadgeCount").replace("{n}", String(total))}
@@ -108,7 +41,7 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
               {t("homeBadgeFree")}
             </span>
           </div>
-          <h1 className="pop-h1 mt-4 sm:mt-6">
+          <h1 className="pop-h1 sm:mt-6">
             {lang === "hi" ? (
               t("heroTitle")
             ) : (
@@ -120,7 +53,7 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
               </>
             )}
           </h1>
-          <p className="mt-4 max-w-xl text-base font-medium leading-relaxed text-mist sm:mt-6 sm:text-lg lg:text-[1.2rem]">{t("heroText")}</p>
+          <p className="mt-4 hidden max-w-xl text-base font-medium leading-relaxed text-mist sm:mt-6 sm:block sm:text-lg lg:text-[1.2rem]">{t("heroText")}</p>
         </div>
         {heroCalc && (
           <div id="chart" className="pop-form w-full justify-self-center sm:max-w-[36rem] lg:justify-self-end">
@@ -129,70 +62,24 @@ export function PopHome({ list, lang }: { list: CalculatorListItem[]; lang: Lang
         )}
       </section>
 
-      {/* Most popular */}
+      {/* Most popular: what the admin ticked (see buildDocHub), each in its category's colour */}
       {hub.popular.length > 0 && (
-        <section aria-labelledby="popular" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section aria-labelledby="popular" className="mx-auto mt-10 max-w-7xl px-4 pb-6 sm:mt-14 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <h2 id="popular" className="pop-h2">
+            <h2 id="popular" className="pop-h2 capitalize">
               {t("sectionPopular").toLowerCase()}
             </h2>
-            <a href="#all" onClick={jump("all")} className="pop-mono underline underline-offset-4">
+            <Link to={withLang(lang, "/calculators")} className="pop-mono underline underline-offset-4">
               {t("homeSeeAll").replace("{n}", String(total))} →
-            </a>
+            </Link>
           </div>
           <div className="mt-5 grid gap-4 sm:mt-6 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-            {hub.popular.map((c, i) => (
-              <Link key={c.calculatorId} to={withLang(lang, `/calculators/${c.slug}`)} className="pop-card pop-card-big" style={{ background: POPULAR_TILES[i % POPULAR_TILES.length] }}>
-                <span className="flex items-center justify-between">
-                  <Glyph id={c.calculatorId} size={48} tile="#ffffff" />
-                  <ArrowUpRight size={22} aria-hidden />
-                </span>
-                <span className="mt-auto flex flex-col gap-1.5">
-                  <span className="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{cardTitle(c)}</span>
-                  <span className="line-clamp-2 text-sm font-medium leading-snug opacity-85 sm:text-base">{descOf(c)}</span>
-                </span>
-              </Link>
+            {hub.popular.map((c) => (
+              <ColorCard key={c.id} item={c} lang={lang} big />
             ))}
           </div>
         </section>
       )}
-
-      {/* All calculators by category hidden for now. To restore: remove comment wrapper. */}
-      {/*
-      <section id="all" aria-labelledby="all-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-20 sm:px-6 lg:px-8">
-        <h2 id="all-title" className="pop-h2">
-          {t("homeAll")}
-        </h2>
-        <nav aria-label={t("homeAll")} className="pop-chips">
-          {sections.map((s) => (
-            <a key={s.key} href={`#${s.key}`} onClick={jump(s.key)} className="pop-chip">
-              <span className="pop-dot" style={{ background: TILE[s.key] }} />
-              {s.title}
-              <span className="pop-mono text-xs">{s.items.length}</span>
-            </a>
-          ))}
-        </nav>
-
-        {sections.map((s) => (
-          <div key={s.key} id={s.key} className="scroll-mt-32 pt-11">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="pop-dot !h-[18px] !w-[18px]" style={{ background: TILE[s.key] }} />
-              <h3 className="text-[1.9rem] font-extrabold leading-tight tracking-tight">{s.title}</h3>
-              <span className="font-medium text-mist">{s.text}</span>
-            </div>
-            <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              {s.items.map((c) => (
-                <Link key={c.calculatorId} to={withLang(lang, `/calculators/${c.slug}`)} className="pop-card pop-card-small" style={{ "--tile": TILE[s.key] } as React.CSSProperties}>
-                  <Glyph id={c.calculatorId} tile={TILE[s.key]} />
-                  <span className="text-lg font-extrabold leading-tight tracking-tight">{cardTitle(c)}</span>
-                  <span className="line-clamp-3 text-[0.95rem] font-medium leading-snug text-mist">{descOf(c)}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        ))}
-      </section>
-      */}
 
       {/* Lumi, the AI astrologer, floating bottom-right */}
       <LumiLauncher />
