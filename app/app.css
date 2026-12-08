@@ -1258,6 +1258,11 @@ body:has(.pop-home) footer {
   font-size: 1rem;
   color: var(--color-haze);
 }
+/* The home form draws a clock icon on the left of the time box: the hint starts after it, like the other fields' text
+   (2.5rem padding + 1.5px border) */
+.pop .pop-form .time-hint {
+  left: calc(2.5rem + 1.5px);
+}
 @media (pointer: coarse) {
   .time-hint {
     display: block;

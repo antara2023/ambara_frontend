@@ -42,7 +42,7 @@ export default [
 
   // Sitemap index + one file per section (SECTIONS in lib/sitemap.server.ts)
   route("sitemap.xml", "routes/sitemap.ts"),
-  ...["pages", "calculators-en", "calculators-hi", "kundli-matching", "blogs"].map((s) => route(`${s}.xml`, "routes/sitemap-section.ts", { id: `sitemap-${s}` })),
+  ...["pages", "calculators-en", "blogs"].map((s) => route(`${s}.xml`, "routes/sitemap-section.ts", { id: `sitemap-${s}` })),
   route("robots.txt", "routes/robots.ts"),
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;

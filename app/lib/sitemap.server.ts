@@ -1,5 +1,6 @@
-// The sitemap, split like Vedaz's: /sitemap.xml is an index that points to one file per section.
-//   /pages.xml  /calculators-en.xml  /calculators-hi.xml  /kundli-matching.xml  /blogs.xml
+// The sitemap: /sitemap.xml is an index that points to one file per section.
+//   /pages.xml  /calculators-en.xml (calculators and Kundli matching)  /blogs.xml
+// Only English addresses are listed. The /hi pages still work, they are just not in the sitemap.
 // Everything is read from the database / WordPress on request, so new pages appear by themselves. Result and admin
 // pages are never listed. "lastmod" is only given where a real edit date is known.
 import { fetchCalculatorList, loadMatchingList } from "./api.server";
@@ -7,9 +8,9 @@ import { HIDDEN_IDS } from "./catalog";
 import { serverEnv } from "./env.server";
 import { kundliPage } from "./forms";
 import { fetchPosts } from "./wordpress.server";
-import type { CalculatorListItem, Lang } from "./types";
+import type { CalculatorListItem } from "./types";
 
-export const SECTIONS = ["pages", "calculators-en", "calculators-hi", "kundli-matching", "blogs"] as const;
+export const SECTIONS = ["pages", "calculators-en", "blogs"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 type Url = {
@@ -17,41 +18,31 @@ type Url = {
   lastmod?: string;
   changefreq: "daily" | "weekly" | "monthly";
   priority: string;
-  /** the same page in each language (hreflang) */
-  alternates?: Partial<Record<Lang, string>>;
 };
 
 const day = (value?: string) => value?.slice(0, 10) || undefined;
 const newest = (dates: (string | undefined)[]) => dates.filter(Boolean).sort().at(-1);
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** An English + Hindi page: one entry per language, each pointing at both */
-const pair = (en: string | undefined, hi: string | undefined, rest: Omit<Url, "path" | "alternates">): Url[] =>
-  [en, hi].filter((p): p is string => !!p).map((path) => ({ ...rest, path, alternates: { en, hi } }));
-
 const listed = (c: CalculatorListItem) => !HIDDEN_IDS.has(c.calculatorId) && c.slug !== "love-calculator";
 
-async function calculators(lang: Lang): Promise<Url[]> {
-  const [en, hi] = await Promise.all([fetchCalculatorList("en"), fetchCalculatorList("hi")]);
-  const enById = new Map(en.filter(listed).map((c) => [c.calculatorId, c]));
-  const hiById = new Map(hi.filter(listed).map((c) => [c.calculatorId, c]));
-  const path = (c: CalculatorListItem | undefined, l: Lang) => c && `${l === "hi" ? "/hi" : ""}/calculators/${c.slug}`;
-  return [...(lang === "en" ? enById : hiById).values()].map((c) => ({
-    path: path(c, lang)!,
-    lastmod: day(c.updatedAt),
-    changefreq: "weekly",
-    priority: c.listing?.group === "popular" ? "0.9" : "0.7",
-    alternates: { en: path(enById.get(c.calculatorId), "en"), hi: path(hiById.get(c.calculatorId), "hi") },
-  }));
-}
-
-async function kundli(): Promise<Url[]> {
-  const [en, hi] = await Promise.all([loadMatchingList("en"), loadMatchingList("hi")]);
-  return en.flatMap((c) => {
-    const path = kundliPage(c.slug)!.path;
-    const hasHindi = hi.some((h) => h.slug === c.slug);
-    return pair(path, hasHindi ? `/hi${path}` : undefined, { lastmod: day(c.updatedAt), changefreq: "weekly", priority: c.slug === "kundli-matching" ? "0.9" : "0.8" });
-  });
+/** English calculators, followed by the Kundli matching pages */
+async function calculators(): Promise<Url[]> {
+  const [list, matching] = await Promise.all([fetchCalculatorList("en"), loadMatchingList("en")]);
+  return [
+    ...list.filter(listed).map((c): Url => ({
+      path: `/calculators/${c.slug}`,
+      lastmod: day(c.updatedAt),
+      changefreq: "weekly",
+      priority: c.listing?.group === "popular" ? "0.9" : "0.7",
+    })),
+    ...matching.map((c): Url => ({
+      path: kundliPage(c.slug)!.path,
+      lastmod: day(c.updatedAt),
+      changefreq: "weekly",
+      priority: c.slug === "kundli-matching" ? "0.9" : "0.8",
+    })),
+  ];
 }
 
 // Each post is listed once, at its English address: /hi/blog/... shows the same WordPress text
@@ -69,24 +60,24 @@ async function blogs(): Promise<Url[]> {
   // The blog list pages are listed only once there is something on them (empty ones are "noindex")
   const latest = day(newest(posts.map((p) => p.modified)));
   return [
-    ...pair("/blog", "/hi/blog",{ lastmod: latest, changefreq: "daily", priority: "0.7" }),
+    { path: "/blog", lastmod: latest, changefreq: "daily", priority: "0.7" },
     ...posts.map((p): Url => ({ path: `/blog/${p.slug}`, lastmod: day(p.modified), changefreq: "monthly", priority: "0.6" })),
   ];
 }
 
-const pages = (): Url[] => [
-  ...pair("/", "/hi", { changefreq: "daily", priority: "1.0" }),
-  ...pair("/calculators", "/hi/calculators", { changefreq: "weekly", priority: "0.9" }),
-  ...pair("/calculators/love-calculator", "/hi/calculators/love-calculator", { changefreq: "monthly", priority: "0.8" }),
-  ...pair("/lumi", undefined, { changefreq: "monthly", priority: "0.6" }),
+const pages = (lastmod?: string): Url[] => [
+  // The home and hub pages list the calculators, so they changed when the latest calculator did
+  { path: "/", lastmod, changefreq: "daily", priority: "1.0" },
+  { path: "/calculators", lastmod, changefreq: "weekly", priority: "0.9" },
+  { path: "/calculators/love-calculator", changefreq: "monthly", priority: "0.8" },
+  { path: "/lumi", changefreq: "monthly", priority: "0.6" },
   // The /tools/* pages are retired (410 Gone), so they are not listed
 ];
 
 export function sectionUrls(section: Section): Promise<Url[]> | Url[] {
-  if (section === "pages") return pages();
-  if (section === "kundli-matching") return kundli();
+  if (section === "pages") return calculators().then((urls) => pages(newest(urls.map((u) => u.lastmod))), () => pages());
   if (section === "blogs") return blogs();
-  return calculators(section === "calculators-hi" ? "hi" : "en");
+  return calculators();
 }
 
 const xml = (body: string) =>
@@ -96,14 +87,10 @@ const xml = (body: string) =>
 
 export function urlsetResponse(urls: Url[]) {
   const site = serverEnv.siteUrl;
-  const rows = urls.map((u) => {
-    const links = (["en", "hi"] as const)
-      .filter((l) => u.alternates?.[l])
-      .map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(site + u.alternates![l])}"/>`)
-      .join("");
-    return `  <url><loc>${esc(site + u.path)}</loc>${u.lastmod ? `<lastmod>${esc(u.lastmod)}</lastmod>` : ""}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority>${links}</url>`;
-  });
-  return xml(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${rows.join("\n")}\n</urlset>`);
+  const rows = urls.map(
+    (u) => `  <url><loc>${esc(site + u.path)}</loc>${u.lastmod ? `<lastmod>${esc(u.lastmod)}</lastmod>` : ""}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`,
+  );
+  return xml(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</urlset>`);
 }
 
 /** The index: the sections that have pages, each with the date of its latest edit. A section that cannot be read just

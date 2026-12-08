@@ -114,7 +114,7 @@ export function Header() {
             <Link
               to="/lumi"
               aria-label="Ask Lumi, Ambara’s AI astrologer"
-              className="group flex items-center gap-2 rounded-full border-2 border-fg bg-[var(--p-card)] p-0.5 text-[0.9rem] font-extrabold transition-colors hover:bg-[#ffd66b] hover:text-[#17131f] sm:py-0.5 sm:pl-0.5 sm:pr-3.5"
+              className="group flex items-center gap-2 rounded-full border-2 border-fg bg-[var(--p-card)] p-0.5 text-[0.9rem] font-extrabold transition-colors hover:bg-[#ffd66b] hover:text-[#17131f] sm:py-0.5 sm:pl-0.5 sm:pr-3.5 max-[339px]:hidden"
             >
               <LumiMark size={32} />
               <span className="hidden sm:inline">Ask Lumi</span>

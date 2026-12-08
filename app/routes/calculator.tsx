@@ -73,7 +73,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   const kpath = kundliPage(content.slug)?.path ?? "/kundli-matching";
   const self = matching ? kpath : `/calculators/${content.slug}`;
-  const other = matching ? kpath : content.alternate ? `/calculators/${content.alternate.slug}` : null;
+  // Only point to the other language when that page really exists (a missing one is a 404)
+  const other = !content.alternate ? null : matching ? kpath : `/calculators/${content.alternate.slug}`;
   return {
     lang,
     content,
