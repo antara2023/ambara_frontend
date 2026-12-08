@@ -1238,3 +1238,28 @@ body:has(.pop-home) footer {
     margin-top: 1rem;
   }
 }
+
+/* Narrow phones: date and time of birth get a full row each, so neither is cut off */
+@media (max-width: 479px) {
+  .pop form .grid > div:has([id$="-dob"]),
+  .pop form .grid > div:has([id$="-tob"]) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* "Select time" hint inside an empty time box. Desktop browsers already show --:-- there */
+.time-hint {
+  display: none;
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 1rem;
+  color: var(--color-haze);
+}
+@media (pointer: coarse) {
+  .time-hint {
+    display: block;
+  }
+}
