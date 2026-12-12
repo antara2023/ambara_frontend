@@ -58,7 +58,7 @@ export type CalculatorContent = CalculatorListItem & {
   /** Admin-built forms. Empty/missing = the standard form for the calculator type. */
   forms?: FormDef[];
   /** 'standard' (the forms above) or 'matching' (two people side by side, see matchForm) */
-  formMode?: "standard" | "matching";
+  formMode?: "standard" | "matching" | "kundli";
   matchForm?: MatchForm;
   relatedCalculators: unknown[];
   /** "generic" | "charaKarakas" | a Western type (see lib/western.ts) */
@@ -118,6 +118,15 @@ export type CalculatorResult = {
   /** null for Kundli matching: its words come from the calculator's score ranges, not the AI */
   analysis: Record<string, unknown> | null;
   cached: boolean;
+};
+
+export type KundliSection<T = unknown> = { ok: true; data: T } | { ok: false; message: string };
+
+export type KundliResult = {
+  birth: { name: string; gender: string; dob: string; tob: string; place: string };
+  location: { lat: number; lon: number; tz: number; timezone: string };
+  sections: Record<"planets" | "details" | "mahadasha" | "antardasha" | "paryantardasha" | "mangalDosh" | "yogas" | "friendship" | "kpPlanets" | "shadBala", KundliSection>;
+  charts: { div: string; svg: string | null }[];
 };
 
 export type ApiErrorBody = { success: false; message: string; details?: { field: string; message: string }[] };

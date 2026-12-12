@@ -18,6 +18,8 @@ export default [
     ...localized("kundli-matching/:page/result", "routes/result.tsx", "kundli-page-result"),
     // Addresses from the doc (/calculators/kundli-matching/by-name ...) redirect to the pages above
     ...localized("calculators/kundli-matching/:sub", "routes/kundli-alias.tsx", "kundli-alias"),
+    ...localized("kundli", "routes/kundli.tsx", "kundli"),
+    ...localized("kundli/result", "routes/kundli-result.tsx", "kundli-result"),
     ...localized("calculators", "routes/calculators.tsx", "calculators"),
     ...localized("calculators/love-calculator", "routes/love-calculator.tsx", "love-calculator"),
     ...localized("calculators/:slug", "routes/calculator.tsx", "calculator"),
@@ -29,11 +31,15 @@ export default [
     ...localized("blog/:slug", "routes/blog-post.tsx", "blog-post"),
     // Lumi chat (English only for now)
     route("lumi", "routes/lumi.tsx", { id: "en-lumi" }),
+    // Website user sign-in (Google / Truecaller). Admin sign-in is /admin/login.
+    route("login", "routes/login.tsx", { id: "en-login" }),
   ]),
 
   route("admin/login", "routes/admin/login.tsx"),
   layout("routes/admin/layout.tsx", [
     route("admin", "routes/admin/calculators.tsx"),
+    route("admin/kundli-pages", "routes/admin/kundli-pages.tsx"),
+    route("admin/kundli", "routes/admin/edit.tsx", { id: "admin-kundli-gen" }),
     route("admin/kundli-matching", "routes/admin/edit.tsx", { id: "admin-kundli" }),
     route("admin/kundli-matching/:page", "routes/admin/edit.tsx", { id: "admin-kundli-page" }),
     route("admin/calculators/new", "routes/admin/edit.tsx", { id: "admin-new" }),
@@ -42,7 +48,7 @@ export default [
 
   // Sitemap index + one file per section (SECTIONS in lib/sitemap.server.ts)
   route("sitemap.xml", "routes/sitemap.ts"),
-  ...["pages", "calculators-en", "calculators-hi", "kundli-matching", "blogs"].map((s) => route(`${s}.xml`, "routes/sitemap-section.ts", { id: `sitemap-${s}` })),
+  ...["pages", "calculators-en", "blogs"].map((s) => route(`${s}.xml`, "routes/sitemap-section.ts", { id: `sitemap-${s}` })),
   route("robots.txt", "routes/robots.ts"),
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;
