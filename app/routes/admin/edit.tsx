@@ -291,9 +291,14 @@ export default function AdminEdit() {
               {(a) => <input {...a} className="field" value={draft.hero.h1} onChange={(e) => set("hero", { ...draft.hero, h1: e.target.value })} />}
             </Field>
             {kundli && (
-              <Field id="sub" label="Subtitle (under the heading)" className="md:col-span-2">
-                {(a) => <input {...a} className="field" value={draft.hero.subtitle ?? ""} onChange={(e) => set("hero", { ...draft.hero, subtitle: e.target.value })} />}
-              </Field>
+              <>
+                <Field id="sub" label="Subtitle (under the heading)" className="md:col-span-2">
+                  {(a) => <input {...a} className="field" value={draft.hero.subtitle ?? ""} onChange={(e) => set("hero", { ...draft.hero, subtitle: e.target.value })} />}
+                </Field>
+                <Field id="short-kundli" label="Card description" className="md:col-span-2" hint="The text shown on the Kundli Matching card. Empty = the page subtitle.">
+                  {(a) => <textarea {...a} rows={3} className="field" value={draft.listing.shortDescription} onChange={(e) => set("listing", { ...draft.listing, shortDescription: e.target.value })} />}
+                </Field>
+              </>
             )}
           </div>
         )}

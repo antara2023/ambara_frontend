@@ -100,6 +100,8 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
         ? "ज्योतिष, ग्रह चाल, नक्षत्र और संबंधों पर गहन लेख एवं मार्गदर्शन।"
         : "In-depth astrology articles, planetary transits, zodiac compatibility guides, and cosmic wisdom curated by Ambara.";
 
+  const blogUrl = `${env?.siteUrl || ""}${lang === "hi" ? "/hi" : ""}${blogPath}`;
+
   return seo({
     env,
     lang,
@@ -108,6 +110,9 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
     title: pageTitle,
     description: pageDescription,
     image: leadImage,
+    jsonLd: [
+      { "@type": "Blog", name: pageTitle, description: pageDescription, url: blogUrl, inLanguage: lang },
+    ],
     breadcrumbs: [
       { name: "Ambara", path: "/" },
       { name: isHi ? "ब्लॉग" : "Blog", path: "/blog" },

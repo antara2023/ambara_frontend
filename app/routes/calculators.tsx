@@ -19,12 +19,18 @@ export async function loader({ request }: Route.LoaderArgs) {
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   const env = envFromMatches(matches);
   const lang = loaderData?.lang ?? "en";
+  const title = lang === "hi" ? "वैदिक ज्योतिष कैलकुलेटर — कुंडली, दोष, दशा" : "Vedic Astrology Calculators — Kundli, Dosha & Dasha Tools";
+  const description = translate(lang, "heroText");
+  const url = `${env?.siteUrl || ""}${lang === "hi" ? "/hi" : ""}/calculators`;
   return seo({
     env,
     lang,
     path: "/calculators",
-    title: lang === "hi" ? "वैदिक ज्योतिष कैलकुलेटर — कुंडली, दोष, दशा" : "Vedic Astrology Calculators — Kundli, Dosha & Dasha Tools",
-    description: translate(lang, "heroText"),
+    title,
+    description,
+    jsonLd: [
+      { "@type": "CollectionPage", name: title, description, url, inLanguage: lang },
+    ],
     breadcrumbs: [
       { name: "Ambara", path: "/" },
       { name: translate(lang, "allCalculatorsTitle"), path: "/calculators" },

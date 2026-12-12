@@ -95,23 +95,34 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   const { content, lang, alternate } = loaderData;
   const env = envFromMatches(matches);
   const name = content.hero?.h1 || content.name;
+  const title = content.seo?.metaTitle || name;
   const url = `${env?.siteUrl || ""}${lang === "hi" ? "/hi" : ""}${alternate[lang] ?? `/calculators/${content.slug}`}`;
-  const description = content.seo?.metaDescription || content.hero?.subtitle;
+  const description = content.seo?.metaDescription || content.hero?.subtitle || title;
   const publisher = { "@type": "Organization", name: "Ambara", url: env?.siteUrl || "" };
   return seo({
     env,
     ogType: content.contentMarkdown ? "article" : "website",
     jsonLd: [
-      { "@type": "WebApplication", name, url, description, inLanguage: lang, applicationCategory: "LifestyleApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: "0", priceCurrency: "INR" }, publisher },
+      {
+        "@type": "WebApplication",
+        name: title,
+        url,
+        description,
+        inLanguage: lang,
+        applicationCategory: "LifestyleApplication",
+        operatingSystem: "Any",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        publisher,
+      },
       ...(content.contentMarkdown
-        ? [{ "@type": "Article", headline: name.slice(0, 110), description, inLanguage: lang, mainEntityOfPage: url, image: `${env?.siteUrl || ""}${ogImagePath(content.slug) || "/og/default.png"}`, author: publisher, publisher, ...(content.updatedAt ? { dateModified: content.updatedAt } : {}) }]
+        ? [{ "@type": "Article", headline: title.slice(0, 110), description, inLanguage: lang, mainEntityOfPage: url, image: `${env?.siteUrl || ""}${ogImagePath(content.slug) || "/og/default.png"}`, author: publisher, publisher, ...(content.updatedAt ? { dateModified: content.updatedAt } : {}) }]
         : []),
     ],
     lang,
     path: alternate[lang] ?? `/calculators/${content.slug}`,
     alternatePath: { en: alternate.en ?? undefined, hi: alternate.hi ?? undefined },
-    title: content.seo?.metaTitle || content.hero?.h1 || content.name,
-    description: content.seo?.metaDescription || content.hero?.subtitle,
+    title,
+    description,
     image: ogImagePath(content.slug),
     imageAlt: content.hero?.h1 || content.name,
     faqs: content.faqs?.length ? content.faqs : faqsFromMarkdown(content.contentMarkdown),

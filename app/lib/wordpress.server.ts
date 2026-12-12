@@ -52,7 +52,7 @@ function parsePost(raw: any): WordPressPost {
   const mediaRaw = raw._embedded?.["wp:featuredmedia"]?.[0];
   const featuredMedia: WordPressMedia | null = mediaRaw?.source_url
     ? {
-        url: mediaRaw.source_url,
+        url: toHttps(mediaRaw.source_url) || mediaRaw.source_url,
         alt: mediaRaw.alt_text || cleanTitle(raw.title?.rendered || ""),
       }
     : null;
@@ -224,13 +224,20 @@ export async function fetchCategories(): Promise<WordPressCategory[]> {
   }
 }
 
+function extractMeta(html: string, attr: "name" | "property", value: string): string | undefined {
+  const re1 = new RegExp(`<meta[^>]*${attr}=["']${value}["'][^>]*content=["']([^"']*)["'][^>]*>`, "i");
+  const re2 = new RegExp(`<meta[^>]*content=["']([^"']*)["'][^>]*${attr}=["']${value}["'][^>]*>`, "i");
+  const m = html.match(re1) || html.match(re2);
+  return m?.[1]?.trim() || undefined;
+}
+
+const toHttps = (url?: string) => (url && url.startsWith("http://") ? url.replace(/^http:\/\//i, "https://") : url);
+
 function parseRankMathHtml(html: string): RankMathHead {
   const titleMatch = html.match(/<title[^>]*>([^<]*)<\/title>/i);
-  const descMatch = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']*)["'][^>]*>/i);
-  const canonicalMatch = html.match(/<link[^>]*rel=["']canonical["'][^>]*href=["']([^"']*)["'][^>]*>/i);
-  const ogTitleMatch = html.match(/<meta[^>]*property=["']og:title["'][^>]*content=["']([^"']*)["'][^>]*>/i);
-  const ogDescMatch = html.match(/<meta[^>]*property=["']og:description["'][^>]*content=["']([^"']*)["'][^>]*>/i);
-  const ogImgMatch = html.match(/<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']*)["'][^>]*>/i);
+  const canonicalMatch =
+    html.match(/<link[^>]*rel=["']canonical["'][^>]*href=["']([^"']*)["'][^>]*>/i) ||
+    html.match(/<link[^>]*href=["']([^"']*)["'][^>]*rel=["']canonical["'][^>]*>/i);
 
   // Extract JSON-LD scripts
   const jsonLdScripts: string[] = [];
@@ -243,11 +250,11 @@ function parseRankMathHtml(html: string): RankMathHead {
   return {
     rawHtml: html,
     title: titleMatch ? cleanTitle(titleMatch[1]) : undefined,
-    description: descMatch ? descMatch[1] : undefined,
+    description: extractMeta(html, "name", "description"),
     canonical: canonicalMatch ? canonicalMatch[1] : undefined,
-    ogTitle: ogTitleMatch ? ogTitleMatch[1] : undefined,
-    ogDescription: ogDescMatch ? ogDescMatch[1] : undefined,
-    ogImage: ogImgMatch ? ogImgMatch[1] : undefined,
+    ogTitle: extractMeta(html, "property", "og:title"),
+    ogDescription: extractMeta(html, "property", "og:description"),
+    ogImage: toHttps(extractMeta(html, "property", "og:image")),
     jsonLd: jsonLdScripts,
   };
 }

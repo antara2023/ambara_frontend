@@ -82,17 +82,33 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   const env = envFromMatches(matches);
   const lang = loaderData?.lang ?? "en";
   const isHi = lang === "hi";
+  const title = isHi
+    ? "लव कैलकुलेटर — 4-D स्कोर एवं राशि तालमेल"
+    : "Love Calculator — Deterministic Match & Zodiac Synergy";
+  const description = isHi
+    ? "सच्चा और सटीक लव कम्पैटिबिलिटी स्कोर जानें। नाम और जन्मतिथि द्वारा प्रेम, आकर्षण, मित्रता और संवाद की गहराई का विश्लेषण।"
+    : "Discover deterministic love compatibility across romance, chemistry, friendship, communication, and zodiac elements. Accurate, instant, and shareable.";
+  const url = `${env?.siteUrl || ""}${isHi ? "/hi" : ""}/calculators/love-calculator`;
 
   return seo({
     env,
     lang,
     path: "/calculators/love-calculator",
-    title: isHi
-      ? "लव कैलकुलेटर — 4-D स्कोर एवं राशि तालमेल"
-      : "Love Calculator — Deterministic Match & Zodiac Synergy",
-    description: isHi
-      ? "सच्चा और सटीक लव कम्पैटिबिलिटी स्कोर जानें। नाम और जन्मतिथि द्वारा प्रेम, आकर्षण, मित्रता और संवाद की गहराई का विश्लेषण।"
-      : "Discover deterministic love compatibility across romance, chemistry, friendship, communication, and zodiac elements. Accurate, instant, and shareable.",
+    title,
+    description,
+    jsonLd: [
+      {
+        "@type": "WebApplication",
+        name: title,
+        url,
+        description,
+        inLanguage: lang,
+        applicationCategory: "LifestyleApplication",
+        operatingSystem: "Any",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        publisher: { "@type": "Organization", name: "Ambara", url: env?.siteUrl || "" },
+      },
+    ],
     breadcrumbs: [
       { name: "Ambara", path: "/" },
       { name: isHi ? "कैलकुलेटर" : "Calculators", path: "/calculators" },
