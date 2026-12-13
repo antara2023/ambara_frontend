@@ -1,9 +1,13 @@
 // All browser-side backend calls (RTK Query): place search, results, tools and the admin API.
 // Results are cached in the store by their inputs, so going back and forth never repeats an AI call.
 import { createApi, fetchBaseQuery, type BaseQueryFn, type FetchArgs, type FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
-import type { CalculatorAdmin, CalculatorResult, Lang } from "~/lib/types";
+import type { CalculatorAdmin, CalculatorResult, KundliResult, Lang } from "~/lib/types";
 import type { RootState } from "./index";
 import { loggedOut } from "./authSlice";
+import { userSignedOut, type SiteUser, type UserSession } from "./userSlice";
+
+// Endpoints that act for the signed-in website user send the user token; everything else sends the admin token.
+const USER_ENDPOINTS = new Set(["userMe"]);
 
 let apiBase = "http://localhost:5100";
 /** Set once from the root loader (the public API address can differ per environment). */
@@ -16,8 +20,9 @@ export const getApiBase = () => apiBase;
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: "",
   timeout: 90_000,
-  prepareHeaders: (headers, { getState }) => {
-    const token = (getState() as RootState).auth.token;
+  prepareHeaders: (headers, { getState, endpoint }) => {
+    const state = getState() as RootState;
+    const token = USER_ENDPOINTS.has(endpoint) ? state.user.token : state.auth.token;
     if (token) headers.set("authorization", `Bearer ${token}`);
     headers.set("accept", "application/json");
     return headers;
@@ -91,7 +96,12 @@ export const wakeBackendIfAsleep = () => {
 const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extra) => {
   const withBase = typeof args === "string" ? `${apiBase}/api/v1${args}` : { ...args, url: `${apiBase}/api/v1${args.url}` };
   const res = await callWithColdStartRetry(withBase, api, extra); // cold-start retry (see above to revert)
-  if (res.error?.status === 401 && (api.getState() as RootState).auth.token) api.dispatch(loggedOut());
+  if (res.error?.status === 401) {
+    const state = api.getState() as RootState;
+    if (USER_ENDPOINTS.has(api.endpoint)) {
+      if (state.user.token) api.dispatch(userSignedOut());
+    } else if (api.endpoint.startsWith("admin") && state.auth.token) api.dispatch(loggedOut());
+  }
   if (res.data && typeof res.data === "object" && "data" in (res.data as object)) return { ...res, data: (res.data as { data: unknown }).data };
   return res;
 };
@@ -109,6 +119,8 @@ export type ResultArgs = {
     lang: Lang;
   };
 };
+
+export type KundliArgs = { name: string; gender: string; d: string; t: string; place: string; lang: Lang };
 
 export type ToolArgs = { tool: string; body: Record<string, string> };
 
@@ -129,16 +141,39 @@ export const api = createApi({
       query: ({ slug, body }) => ({ url: `/calculators/${encodeURIComponent(slug)}/result`, method: "POST", body }),
       keepUnusedDataFor: 3600,
     }),
+    kundli: b.query<KundliResult, KundliArgs>({
+      query: (body) => ({ url: "/kundli", method: "POST", body }),
+      keepUnusedDataFor: 3600,
+    }),
     toolResult: b.query<Record<string, unknown>, ToolArgs>({
       query: ({ tool, body }) => ({ url: `/tools/${encodeURIComponent(tool)}`, method: "POST", body }),
       keepUnusedDataFor: 3600,
+    }),
+
+    // ---- website user sign-in (Google / Truecaller)
+    authProviders: b.query<{ google: { clientId: string } | null; truecaller: { enabled: true } | null }, void>({
+      query: () => "/auth/providers",
+      keepUnusedDataFor: 3600,
+    }),
+    googleSignIn: b.mutation<UserSession, { credential: string }>({
+      query: (body) => ({ url: "/auth/google", method: "POST", body }),
+    }),
+    truecallerStart: b.mutation<{ nonce: string; pollSecret: string; url: string }, { lang?: Lang }>({
+      query: (body) => ({ url: "/auth/truecaller/start", method: "POST", body }),
+    }),
+    truecallerStatus: b.mutation<{ status: "pending" | "rejected" | "failed" } | ({ status: "verified" } & UserSession), { nonce: string; pollSecret: string }>({
+      query: (body) => ({ url: "/auth/truecaller/status", method: "POST", body }),
+    }),
+    userMe: b.query<SiteUser, void>({
+      query: () => "/auth/me",
+      keepUnusedDataFor: 0,
     }),
 
     // ---- admin
     login: b.mutation<{ token: string; admin: { id: string; email: string; name: string; role: string } }, { email: string; password: string }>({
       query: (body) => ({ url: "/admin/auth/login", method: "POST", body }),
     }),
-    adminList: b.query<AdminListItem[], { lang?: Lang; q?: string; kind?: "standard" | "matching" }>({
+    adminList: b.query<AdminListItem[], { lang?: Lang; q?: string; kind?: "standard" | "matching" | "kundli" }>({
       query: ({ lang, q, kind }) => {
         const p = new URLSearchParams();
         if (lang) p.set("lang", lang);
@@ -171,7 +206,13 @@ export const api = createApi({
 export const {
   useSearchPlacesQuery,
   useCalculatorResultQuery,
+  useKundliQuery,
   useToolResultQuery,
+  useAuthProvidersQuery,
+  useGoogleSignInMutation,
+  useTruecallerStartMutation,
+  useTruecallerStatusMutation,
+  useUserMeQuery,
   useLoginMutation,
   useAdminListQuery,
   useAdminGetQuery,

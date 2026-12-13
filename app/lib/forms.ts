@@ -166,6 +166,19 @@ export const defaultMatchForm = (lang: Lang, slug = KUNDLI_SLUG): MatchForm => {
   };
 };
 
+export const KUNDLI_GEN_SLUG = "kundli";
+export const KUNDLI_GEN_PATH = "/kundli";
+export const KUNDLI_REQUIRED: BirthFieldKey[] = ["dob", "tob", "pob"];
+export const defaultKundliForms = (lang: Lang): FormDef[] => [
+  { id: "kundli", title: translate(lang, "formTitle"), subtitle: translate(lang, "formSubtitle"), fields: ["name", "gender", "dob", "tob", "pob"], questions: [] },
+];
+
+export type AnyKundliPage = { slug: string; path: string; label: string; admin: string; kind: "kundli" | "matching" };
+export const ALL_KUNDLI_PAGES: AnyKundliPage[] = [
+  { slug: KUNDLI_GEN_SLUG, path: KUNDLI_GEN_PATH, label: "Free Kundli", admin: "/admin/kundli", kind: "kundli" },
+  ...KUNDLI_PAGES.map((p): AnyKundliPage => ({ slug: p.slug, path: p.path, label: p.label, admin: p.slug === KUNDLI_SLUG ? "/admin/kundli-matching" : `/admin/kundli-matching/${p.slug}`, kind: "matching" })),
+];
+
 /** The matching form as two person forms, which is what the result page and the validation work with. */
 export const matchToForms = (m: MatchForm): FormDef[] => [
   { id: "m1", title: m.person1Title, subtitle: "", fields: m.fields, questions: [] },

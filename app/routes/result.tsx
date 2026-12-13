@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, redirect, useSearchParams } from "react-router";
 import { ArrowLeft, CalendarHeart, RotateCw } from "lucide-react";
 import type { Route } from "./+types/result";
 import { fetchCalculator } from "~/lib/api.server";
 import { isCompleteBirth, paramsToBirth } from "~/lib/birth";
-import { KUNDLI_SLUG, kundliPage, matchToForms, peopleNeeds } from "~/lib/forms";
+import { KUNDLI_GEN_PATH, KUNDLI_SLUG, kundliPage, matchToForms, peopleNeeds } from "~/lib/forms";
 import { useT } from "~/lib/i18n";
 import { langFromRequest, withLang } from "~/lib/lang";
 import { mapCalculatorResultToBlocks } from "~/lib/result/mapBlocks";
@@ -29,6 +29,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const kslug = params.page ?? KUNDLI_SLUG;
   if (onKundliPage && !kundliPage(kslug)) throw new Response("Not found", { status: 404 });
   const content = await fetchCalculator(params.slug ?? kslug, lang);
+  if (content.formMode === "kundli") throw redirect(`${withLang(lang, `${KUNDLI_GEN_PATH}/result`)}${new URL(request.url).search}`, 301);
   const matching = content.formMode === "matching";
   const kpath = kundliPage(content.slug)?.path ?? "/kundli-matching";
   if (matching !== onKundliPage) throw new Response("Not found", { status: 404 });

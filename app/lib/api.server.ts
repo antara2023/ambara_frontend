@@ -76,5 +76,7 @@ export const loadMatchingList = (lang: Lang) =>
 /** For pages: without the list the tabs and cards are simply left out */
 export const fetchMatchingList = (lang: Lang) => loadMatchingList(lang).catch(() => [] as CalculatorListItem[]);
 
+export const fetchKundliGenList = (lang: Lang) => get<CalculatorListItem[]>(`/calculators?lang=${lang}&kind=kundli`).catch(() => [] as CalculatorListItem[]);
+
 export const fetchCalculator = (slug: string, lang: Lang) =>
   get<CalculatorContent>(`/calculators/${encodeURIComponent(slug)}?lang=${lang}`);

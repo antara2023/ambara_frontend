@@ -4,9 +4,11 @@ import { api } from "./api";
 import authReducer, { authHydrated, loggedIn, loggedOut } from "./authSlice";
 import birthReducer, { birthCleared, birthHydrated, birthSaved } from "./birthSlice";
 import uiReducer from "./uiSlice";
+import userReducer, { userHydrated, userSignedIn, userSignedOut } from "./userSlice";
 
 const BIRTH_KEY = "ambara:birth";
 const ADMIN_KEY = "ambara:admin";
+const USER_KEY = "ambara:user";
 
 const storage = {
   read<T>(key: string): T | null {
@@ -44,8 +46,16 @@ export function makeStore() {
     },
   });
 
+  persist.startListening({
+    matcher: isAnyOf(userSignedIn, userSignedOut),
+    effect: (_a, l) => {
+      const { token, user } = (l.getState() as RootState).user;
+      storage.write(USER_KEY, token ? { token, user } : null);
+    },
+  });
+
   return configureStore({
-    reducer: { [api.reducerPath]: api.reducer, auth: authReducer, birth: birthReducer, ui: uiReducer },
+    reducer: { [api.reducerPath]: api.reducer, auth: authReducer, user: userReducer, birth: birthReducer, ui: uiReducer },
     middleware: (gDM) => gDM().prepend(persist.middleware).concat(api.middleware),
   });
 }
@@ -54,6 +64,7 @@ export function makeStore() {
 export function hydrateFromStorage(store: AppStore) {
   store.dispatch(birthHydrated(storage.read(BIRTH_KEY)));
   store.dispatch(authHydrated(storage.read(ADMIN_KEY)));
+  store.dispatch(userHydrated(storage.read(USER_KEY)));
 }
 
 export type AppStore = ReturnType<typeof makeStore>;
