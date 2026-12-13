@@ -1,3 +1,4 @@
+import { Breadcrumb } from "~/components/ui/Breadcrumb";
 import { useState } from "react";
 import { Link } from "react-router";
 import {
@@ -136,25 +137,10 @@ export default function BlogPostRoute({ loaderData }: Route.ComponentProps) {
   return (
     <article className="relative min-h-screen py-10 sm:py-16">
       {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="mx-auto mb-8 max-w-3xl px-4 sm:px-6">
-        <ol className="flex items-center gap-2 text-xs text-mist sm:text-sm">
-          <li>
-            <Link to={withLang(lang, "/")} className="hover:text-star">
-              Ambara
-            </Link>
-          </li>
-          <ChevronRight size={14} className="text-haze" />
-          <li>
-            <Link to={withLang(lang, "/blog")} className="hover:text-star">
-              {isHi ? "ब्लॉग" : "Blog"}
-            </Link>
-          </li>
-          <ChevronRight size={14} className="text-haze" />
-          <li className="font-medium text-star truncate max-w-[200px]" aria-current="page">
-            {post.title}
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumb
+        className="mx-auto mb-8 max-w-3xl px-4 sm:px-6"
+        items={[{ label: isHi ? "ब्लॉग" : "Blog", to: "/blog" }, { label: post.title }]}
+      />
 
       {/* Article Header */}
       <header className="mx-auto max-w-3xl px-4 sm:px-6">

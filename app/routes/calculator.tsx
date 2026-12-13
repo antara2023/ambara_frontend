@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { Link, redirect } from "react-router";
-import { ChevronRight } from "lucide-react";
 import type { Route } from "./+types/calculator";
 import { fetchCalculator, fetchCalculatorList, fetchKundliGenList, fetchMatchingList } from "~/lib/api.server";
 import { buildHub, cardTitle, CORE,examKey, JAIMINI, SARKARI_GROUPS, type IconName } from "~/lib/catalog";
@@ -20,6 +19,7 @@ import { Article, headingsOf } from "~/components/content/Article";
 import { Faqs } from "~/components/content/Faqs";
 import { Toc } from "~/components/content/Toc";
 import { IconBadge } from "~/components/ui/Icon";
+import { Breadcrumb } from "~/components/ui/Breadcrumb";
 import { Reveal } from "~/components/ui/Reveal";
 
 export const headers: Route.HeadersFunction = () => ({
@@ -97,23 +97,34 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   const { content, lang, alternate } = loaderData;
   const env = envFromMatches(matches);
   const name = content.hero?.h1 || content.name;
+  const title = content.seo?.metaTitle || name;
   const url = `${env?.siteUrl || ""}${lang === "hi" ? "/hi" : ""}${alternate[lang] ?? `/calculators/${content.slug}`}`;
-  const description = content.seo?.metaDescription || content.hero?.subtitle;
+  const description = content.seo?.metaDescription || content.hero?.subtitle || title;
   const publisher = { "@type": "Organization", name: "Ambara", url: env?.siteUrl || "" };
   return seo({
     env,
     ogType: content.contentMarkdown ? "article" : "website",
     jsonLd: [
-      { "@type": "WebApplication", name, url, description, inLanguage: lang, applicationCategory: "LifestyleApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: "0", priceCurrency: "INR" }, publisher },
+      {
+        "@type": "WebApplication",
+        name: title,
+        url,
+        description,
+        inLanguage: lang,
+        applicationCategory: "LifestyleApplication",
+        operatingSystem: "Any",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        publisher,
+      },
       ...(content.contentMarkdown
-        ? [{ "@type": "Article", headline: name.slice(0, 110), description, inLanguage: lang, mainEntityOfPage: url, image: `${env?.siteUrl || ""}${ogImagePath(content.slug) || "/og/default.png"}`, author: publisher, publisher, ...(content.updatedAt ? { dateModified: content.updatedAt } : {}) }]
+        ? [{ "@type": "Article", headline: title.slice(0, 110), description, inLanguage: lang, mainEntityOfPage: url, image: `${env?.siteUrl || ""}${ogImagePath(content.slug) || "/og/default.png"}`, author: publisher, publisher, ...(content.updatedAt ? { dateModified: content.updatedAt } : {}) }]
         : []),
     ],
     lang,
     path: alternate[lang] ?? `/calculators/${content.slug}`,
     alternatePath: { en: alternate.en ?? undefined, hi: alternate.hi ?? undefined },
-    title: content.seo?.metaTitle || content.hero?.h1 || content.name,
-    description: content.seo?.metaDescription || content.hero?.subtitle,
+    title,
+    description,
     image: ogImagePath(content.slug),
     imageAlt: content.hero?.h1 || content.name,
     faqs: content.faqs?.length ? content.faqs : faqsFromMarkdown(content.contentMarkdown),
@@ -145,23 +156,14 @@ export default function CalculatorPage({ loaderData }: Route.ComponentProps) {
         )}
         <div className="min-w-0 space-y-5 sm:space-y-10 lg:space-y-6">
           <header>
-            <nav aria-label="Breadcrumb" className="rise mb-3 flex flex-wrap items-center gap-1 text-sm text-haze sm:mb-6 lg:mb-2">
-              <Link to={withLang(lang, matching ? "/" : "/calculators")} className="hover:text-star">
-                {matching ? t("navHome") : t("navCalculators")}
-              </Link>
-              <ChevronRight size={14} />
-              {matching && content.slug !== KUNDLI_SLUG && (
-                <>
-                  <Link to={withLang(lang, "/kundli-matching")} className="hover:text-star">
-                    {t("navKundli")}
-                  </Link>
-                  <ChevronRight size={14} />
-                </>
-              )}
-              <span className="text-mist" aria-current="page">
-                {matching ? kundliPage(content.slug)?.label : content.hero?.h1?.split(/[:|–—]\s/)[0] || content.name}
-              </span>
-            </nav>
+            <Breadcrumb
+              className="rise mb-3 sm:mb-6 lg:mb-2"
+              items={[
+                ...(matching && content.slug !== KUNDLI_SLUG ? [{ label: t("navKundli"), to: "/kundli-matching" }] : []),
+                ...(matching ? [] : [{ label: t("navCalculators"), to: "/calculators" }]),
+                { label: matching ? kundliPage(content.slug)?.label ?? content.name : content.hero?.h1?.split(/[:|–—]\s/)[0] || content.name },
+              ]}
+            />
             <div className={`flex items-center gap-5 ${matching ? "justify-center text-center" : ""}`}>
               {!matching && (
                 <div className="rise hidden shrink-0 [animation-delay:60ms] sm:block">

@@ -30,6 +30,15 @@ const BRAND = "Ambara";
 
 const absolute = (src: string, site: string) => (/^https?:\/\//i.test(src) ? src : `${site}${src.startsWith("/") ? "" : "/"}${src}`);
 
+const imageMime = (src: string): string | undefined => {
+  const clean = src.split(/[?#]/)[0].toLowerCase();
+  if (clean.endsWith(".png")) return "image/png";
+  if (clean.endsWith(".jpg") || clean.endsWith(".jpeg")) return "image/jpeg";
+  if (clean.endsWith(".webp")) return "image/webp";
+  if (clean.endsWith(".gif")) return "image/gif";
+  return undefined;
+};
+
 export function seo({ env, lang, title, description, path, alternatePath, noindex, faqs, breadcrumbs, image, imageAlt, ogType = "website", article, jsonLd }: SeoInput): MetaDescriptor[] {
   const site = env?.siteUrl || "";
   const url = (l: Lang, p: string) => `${site}${l === "hi" ? (p === "/" ? "/hi" : `/hi${p}`) : p}`;
@@ -50,16 +59,22 @@ export function seo({ env, lang, title, description, path, alternatePath, noinde
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: fullTitle },
   ];
-  // Share image (WhatsApp, Facebook, X, LinkedIn need an absolute https URL; ours are 1200x630)
-  const shareImage = absolute(image || "/og/default.png", site);
-  tags.push(
-    { property: "og:image", content: shareImage },
-    { property: "og:image:secure_url", content: shareImage },
-    { property: "og:image:width", content: "1200" },
-    { property: "og:image:height", content: "630" },
-    { property: "og:image:alt", content: imageAlt || fullTitle },
-    { name: "twitter:image", content: shareImage },
-  );
+  // Share image (WhatsApp, Facebook, X, LinkedIn need an absolute https URL; local /og/*.png assets are 1200x630)
+  const rawImage = image || "/og/default.png";
+  const shareImage = absolute(rawImage, site);
+  const isLocalOg = rawImage.startsWith("/og/");
+  const mime = imageMime(shareImage);
+  tags.push({ property: "og:image", content: shareImage });
+  if (shareImage.startsWith("https://")) {
+    tags.push({ property: "og:image:secure_url", content: shareImage });
+  }
+  if (mime) {
+    tags.push({ property: "og:image:type", content: mime });
+  }
+  if (isLocalOg) {
+    tags.push({ property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" });
+  }
+  tags.push({ property: "og:image:alt", content: imageAlt || fullTitle }, { name: "twitter:image", content: shareImage });
   // google-site-verification is set once, in root.tsx
   if (description) {
     tags.push({ name: "description", content: description }, { property: "og:description", content: description }, { name: "twitter:description", content: description });
@@ -78,12 +93,17 @@ export function seo({ env, lang, title, description, path, alternatePath, noinde
   }
   for (const obj of jsonLd ?? []) tags.push({ "script:ld+json": { "@context": "https://schema.org", ...obj } });
 
-  if (faqs?.length) {
+  const validFaqs = (faqs ?? []).filter((f) => f.question?.trim() && f.answer?.trim());
+  if (validFaqs.length) {
     tags.push({
       "script:ld+json": {
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })),
+        mainEntity: validFaqs.map((f) => ({
+          "@type": "Question",
+          name: f.question.trim(),
+          acceptedAnswer: { "@type": "Answer", text: f.answer.trim() },
+        })),
       },
     });
   }

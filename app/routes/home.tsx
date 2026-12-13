@@ -19,15 +19,18 @@ export async function loader({ request }: Route.LoaderArgs) {
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   const env = envFromMatches(matches);
   const lang = loaderData?.lang ?? "en";
+  const title = lang === "hi" ? "Ambara — मुफ़्त वैदिक ज्योतिष कैलकुलेटर" : "Ambara — Free Vedic Astrology Calculators";
+  const description = translate(lang, "heroText");
+  const siteUrl = `${env?.siteUrl || ""}/`;
   return seo({
     env,
     lang,
     path: "/",
-    title: lang === "hi" ? "Ambara — मुफ़्त वैदिक ज्योतिष कैलकुलेटर" : "Ambara — Free Vedic Astrology Calculators",
-    description: translate(lang, "heroText"),
+    title,
+    description,
     jsonLd: [
-      { "@type": "WebSite", name: "Ambara", url: `${env?.siteUrl || ""}/`, inLanguage: ["en", "hi"] },
-      { "@type": "Organization", name: "Ambara", url: `${env?.siteUrl || ""}/`, logo: `${env?.siteUrl || ""}/favicon.svg` },
+      { "@type": "WebSite", name: title, description, url: siteUrl, inLanguage: ["en", "hi"] },
+      { "@type": "Organization", name: "Ambara", description, url: siteUrl, logo: `${env?.siteUrl || ""}/og/default.png` },
     ],
   });
 };
