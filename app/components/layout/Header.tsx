@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useMatches } from "react-router";
+import { Link, useLocation, useMatches, useRouteLoaderData } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { Languages, Menu, X } from "lucide-react";
+import { Languages, LogIn, Menu, X } from "lucide-react";
+import { useAppSelector } from "~/store";
 import { stripLang, useLang, withLang } from "~/lib/lang";
 import { useT } from "~/lib/i18n";
 import { TOOLS } from "~/lib/tools";
@@ -20,6 +21,30 @@ function useAlternatePaths(): Record<Lang, string | null> {
   }
   const base = stripLang(pathname) + search;
   return { en: base, hi: base };
+}
+
+/** Sign-in link, or the signed-in visitor's avatar (opens /login, which offers sign out). */
+function AccountButton() {
+  const { pathname, search } = useLocation();
+  const { user, token, hydrated } = useAppSelector((s) => s.user);
+  if (!hydrated) return <span className="h-10 w-10" aria-hidden />;
+  if (token && user) {
+    return (
+      <Link to="/login" aria-label={`Account: ${user.name || "signed in"}`} className="shrink-0 rounded-full border-2 border-fg">
+        {user.avatarUrl ? (
+          <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-9 w-9 rounded-full object-cover" />
+        ) : (
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-gold font-bold text-on-gold">{(user.name || "?").charAt(0).toUpperCase()}</span>
+        )}
+      </Link>
+    );
+  }
+  const next = pathname === "/login" ? "/" : pathname + search;
+  return (
+    <Link to={`/login?next=${encodeURIComponent(next)}`} className="btn-ghost !px-3 !py-2 text-sm" aria-label="Sign in">
+      <LogIn size={16} /> <span className="hidden sm:inline">Sign in</span>
+    </Link>
+  );
 }
 
 function LanguageSwitch({ compact }: { compact?: boolean }) {
@@ -50,6 +75,7 @@ export function Header() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const kundliLive = !!useRouteLoaderData<{ kundliLive: boolean }>("routes/site-layout")?.kundliLive;
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -69,6 +95,7 @@ export function Header() {
   const section = stripLang(pathname);
   const nav = [
     { to: withLang(lang, "/"), label: t("navHome"), active: section === "/" || section === "" },
+    ...(kundliLive ? [{ to: withLang(lang, "/kundli"), label: t("navFreeKundli"), active: section === "/kundli" || section.startsWith("/kundli/") }] : []),
     { to: withLang(lang, "/kundli-matching"), label: t("navKundli"), active: section.startsWith("/kundli-matching") },
     { to: withLang(lang, "/calculators"), label: t("navCalculators"), active: section === "/calculators" || section.startsWith("/calculators/") },
     // Life questions hidden for now. To restore: uncomment the next line.
@@ -121,6 +148,7 @@ export function Header() {
             </Link>
           )}
           <ThemeToggle />
+          <AccountButton />
           {/* Language switch hidden for now (English only). To restore: remove the comment markers around this block.
           <div className="hidden sm:block">
             <LanguageSwitch />
