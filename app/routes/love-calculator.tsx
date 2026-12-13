@@ -15,11 +15,13 @@ import {
   ArrowRight,
   RotateCcw,
   Check,
-  ChevronRight,
   HelpCircle,
   AlertTriangle,
   Flame as FlameIcon,
   MessageCircle,
+  Lightbulb,
+  TrendingUp,
+  Trophy,
 } from "lucide-react";
 import type { Route } from "./+types/love-calculator";
 import {
@@ -28,11 +30,13 @@ import {
   type LoveCompatibilityResult,
   type ElementType,
 } from "~/lib/loveCalculator";
+import { dimensionInsight, dimensionName, elementDetail, elementName, overallSummary, tierLine, ZODIAC_NOTE } from "~/lib/loveInsights";
 import { langFromRequest, useLang, withLang } from "~/lib/lang";
 import { envFromMatches, seo } from "~/lib/seo";
 import { ogImagePath } from "~/lib/docCatalog";
 import { useToast } from "~/components/ui/Toaster";
 import { Reveal } from "~/components/ui/Reveal";
+import { Breadcrumb } from "~/components/ui/Breadcrumb";
 import { IconBadge } from "~/components/ui/Icon";
 import { ResultButtons } from "~/components/result/ResultActions";
 import { Faqs } from "~/components/content/Faqs";
@@ -137,11 +141,15 @@ function DimensionProgressBar({
   name,
   score,
   description,
+  about,
+  tip,
   hue,
 }: {
   name: string;
   score: number;
   description: string;
+  about: string;
+  tip: string;
   hue: number;
 }) {
   return (
@@ -166,7 +174,12 @@ function DimensionProgressBar({
           }}
         />
       </div>
-      <p className="mt-2 text-xs text-mist">{description}</p>
+      <p className="mt-2 text-sm font-medium text-star/90">{description}</p>
+      <p className="mt-1.5 text-xs leading-relaxed text-mist">{about}</p>
+      <p className="mt-3 flex gap-2 rounded-xl bg-white/[0.04] p-2.5 text-xs leading-relaxed text-mist">
+        <Lightbulb size={14} className="mt-0.5 shrink-0 text-amber-300" aria-hidden />
+        <span>{tip}</span>
+      </p>
     </div>
   );
 }
@@ -266,21 +279,20 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
   };
 
   const heartId = useId().replace(/:/g, "");
+  const summary = result ? overallSummary(result, isHi) : null;
 
   return (
     <div className="relative min-h-screen pb-10 pt-4 sm:pb-16 sm:pt-8 lg:pt-12">
       {/* Header: same layout as the other calculator pages (breadcrumb, icon beside the title, subtitle); the result has its own */}
       {!(result && !isEditing) && (
         <header className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1 text-sm text-haze sm:mb-6">
-            <Link to={withLang(lang, "/calculators")} className="hover:text-star">
-              {isHi ? "कैलकुलेटर" : "Calculators"}
-            </Link>
-            <ChevronRight size={14} />
-            <span className="text-mist" aria-current="page">
-              {isHi ? "लव कैलकुलेटर" : "Love Calculator"}
-            </span>
-          </nav>
+          <Breadcrumb
+            className="mb-3 sm:mb-6"
+            items={[
+              { label: isHi ? "कैलकुलेटर" : "Calculators", to: "/calculators" },
+              { label: isHi ? "लव कैलकुलेटर" : "Love Calculator" },
+            ]}
+          />
           <div className="flex items-center gap-5">
             <div className="hidden shrink-0 sm:block">
               <IconBadge name="heart" hue={345} size={56} />
@@ -463,23 +475,23 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
       {/* Result: same layout as the other calculators' results (buttons + score card on the left, title and details on the right) */}
       {result && !isEditing && (
         <section id="love-result" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6">
+          <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-4 sm:grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] sm:gap-y-3 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6">
             <div className="contents lg:flex lg:items-center lg:justify-between lg:gap-2">
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
                 aria-label={isHi ? "वापस" : "Back"}
-                className="col-start-1 row-start-1 grid h-11 w-11 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold lg:shrink-0"
+                className="col-start-1 row-start-2 grid h-11 w-11 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold sm:row-start-1 lg:shrink-0"
               >
                 <ArrowLeft size={22} />
               </button>
               <ResultButtons
                 onEdit={() => setIsEditing(true)}
                 title={isHi ? "लव कैलकुलेटर" : "Love Calculator"}
-                className="col-span-3 row-start-2 mt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:contents lg:[&>*]:!h-11 lg:[&>*]:!min-h-0 lg:[&>*]:!gap-1.5 lg:[&>*]:!px-2 lg:[&>*]:!text-sm lg:[&_svg]:!size-5"
+                className="col-start-2 row-start-2 flex items-center justify-between gap-2 sm:col-span-3 sm:col-start-1 sm:mt-2 sm:flex-wrap sm:justify-center sm:gap-3 lg:contents lg:[&>*]:!h-11 lg:[&>*]:!min-h-0 lg:[&>*]:!gap-1.5 lg:[&>*]:!px-2 lg:[&>*]:!text-sm lg:[&_svg]:!size-5"
               />
             </div>
-            <h1 className="col-start-2 row-start-1 text-balance text-center font-display text-3xl font-semibold tracking-tight text-star sm:text-4xl lg:col-start-2">
+            <h1 className="col-span-2 col-start-1 row-start-1 text-balance text-center font-display text-[1.65rem] font-semibold leading-[1.15] tracking-tight text-star sm:col-span-1 sm:col-start-2 sm:text-4xl lg:col-start-2">
               {isHi ? "लव कैलकुलेटर" : "Love Calculator"}: {result.partner1Name} & {result.partner2Name}
             </h1>
           </div>
@@ -521,7 +533,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                   </div>
                   <div aria-hidden className="absolute inset-8 -z-10 rounded-full bg-pink-500/20 blur-2xl" />
                 </div>
-                <p className="mt-4 text-sm leading-relaxed text-mist">{result.overallTier}</p>
+                <p className="mt-4 text-sm leading-relaxed text-mist">{tierLine(result.overallScore, isHi)}</p>
                 <button onClick={handleReset} className="btn-ghost mt-5 !h-9 !min-h-0 !gap-1.5 !px-3 text-xs">
                   <RotateCcw size={14} /> {isHi ? "नया मिलान देखें" : "Calculate Another"}
                 </button>
@@ -530,13 +542,44 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
 
             {/* Details */}
             <div className="min-w-0 space-y-6">
+              {summary && (
+                <div className="panel p-5 sm:p-6">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-pink-300">{isHi ? "आपका परिणाम" : "Your result"}</p>
+                  <h2 className="mt-1 font-display text-xl font-semibold text-star sm:text-2xl">{summary.headline}</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-mist sm:text-base">{summary.body}</p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="flex items-start gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3.5">
+                      <Trophy size={18} className="mt-0.5 shrink-0 text-emerald-300" aria-hidden />
+                      <div>
+                        <p className="text-xs text-mist">{isHi ? "सबसे मज़बूत पक्ष" : "Your strongest area"}</p>
+                        <p className="text-sm font-semibold text-star">{summary.strongest.name} · {summary.strongest.score}%</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-xl border border-sky-400/20 bg-sky-400/5 p-3.5">
+                      <TrendingUp size={18} className="mt-0.5 shrink-0 text-sky-300" aria-hidden />
+                      <div>
+                        <p className="text-xs text-mist">{isHi ? "निखरने की सबसे ज़्यादा गुंजाइश" : "Most room to grow"}</p>
+                        <p className="text-sm font-semibold text-star">{summary.growth.name} · {summary.growth.score}%</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <h2 className="mb-4 font-display text-xl font-semibold text-star sm:text-2xl">
                   {isHi ? "चार प्रमुख आयामों का विश्लेषण" : "Multi-Dimensional Compatibility Breakdown"}
                 </h2>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {result.dimensions.map((dim) => (
-                    <DimensionProgressBar key={dim.id} name={dim.name} score={dim.score} description={dim.description} hue={dim.hue} />
+                    <DimensionProgressBar
+                      key={dim.id}
+                      name={dimensionName(dim.id, isHi)}
+                      score={dim.score}
+                      description={tierLine(dim.score, isHi)}
+                      {...dimensionInsight(dim.id, dim.score, isHi)}
+                      hue={dim.hue}
+                    />
                   ))}
                 </div>
               </div>
@@ -562,7 +605,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                             <p className="font-semibold text-star">{z.sign}</p>
                             <p className="flex items-center gap-1.5 text-xs text-mist">
                               <ElementIcon element={z.element} size={13} />
-                              <span>{z.element} Element</span>
+                              <span>{isHi ? `${elementName(z.element, true)} तत्व` : `${z.element} Element`}</span>
                             </p>
                           </div>
                         </div>
@@ -571,29 +614,62 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                   </div>
                   <div className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3.5">
                     <p className="text-sm font-medium text-amber-200">✨ {result.astrologicalSynergy.insight}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-mist">
+                      {elementDetail(
+                        result.astrologicalSynergy.relationType,
+                        result.astrologicalSynergy.partner1.element,
+                        result.astrologicalSynergy.partner2.element,
+                        isHi,
+                      )}
+                    </p>
                   </div>
+                  <p className="mt-3 text-xs text-haze">{isHi ? ZODIAC_NOTE.hi : ZODIAC_NOTE.en}</p>
                 </div>
               )}
+
+              {/* No birth dates entered: say what they would add, and let the visitor add them in one tap */}
+              {!result.astrologicalSynergy && (
+                <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <Sparkles size={18} className="mt-0.5 shrink-0 text-amber-300" aria-hidden />
+                    <p className="text-sm leading-relaxed text-mist">
+                      {isHi
+                        ? "दोनों की जन्मतिथि जोड़ें और राशि एवं तत्वों के आधार पर अतिरिक्त अनुकूलता देखें।"
+                        : "Add both dates of birth to also see your zodiac signs and how your elements get along."}
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => setIsEditing(true)} className="btn-ghost !h-9 !min-h-0 shrink-0 !px-3 text-xs">
+                    {isHi ? "जन्मतिथि जोड़ें" : "Add birth dates"}
+                  </button>
+                </div>
+              )}
+
+              {/* Next step: the full chart-based match */}
+              <div className="panel flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-star">
+                    {isHi ? "और गहराई से जानना चाहते हैं?" : "Want a deeper reading?"}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-mist">
+                    {isHi
+                      ? "यह एक हल्का-फुल्का नाम-आधारित मिलान है। जन्म कुंडली से पूरा गुण मिलान देखें।"
+                      : "This is a light, name-based match. For a full reading from your birth charts, try Kundli matching."}
+                  </p>
+                </div>
+                <Link to={withLang(lang, "/kundli-matching")} className="btn-primary shrink-0 text-sm">
+                  {isHi ? "कुंडली मिलान देखें" : "Try Kundli Matching"} <ArrowRight size={16} aria-hidden />
+                </Link>
+              </div>
             </div>
           </div>
         </section>
       )}
 
       {/* The article and FAQs (English text only). Search engines need them; the FAQ schema must match what is shown. */}
-      {!isHi && !(result && !isEditing) && (
-        <article className="mx-auto mt-24 max-w-4xl px-4 sm:px-6">
+      {!isHi && (
+        <article className={`mx-auto max-w-4xl px-4 sm:px-6 ${result && !isEditing ? "mt-14 sm:mt-20" : "mt-24"}`}>
         <Reveal>
           <div className="border-t border-white/10 pt-12">
-            {/* Author Byline */}
-            <div className="mb-8 flex items-center justify-between border-b border-white/10 pb-4">
-              <span className="text-sm font-semibold tracking-wide text-star">
-                {loveContent.title}
-              </span>
-              <span className="text-xs font-medium text-pink-300">
-                {loveContent.author.byline}
-              </span>
-            </div>
-
             {/* Introduction */}
             <div className="space-y-4 text-base leading-relaxed text-mist">
               {loveContent.intro.map((p, i) => (
@@ -952,21 +1028,6 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
               </div>
             </div>
 
-            {/* About the Author */}
-            <div className="mt-14 rounded-2xl border border-white/10 bg-white/[0.02] p-6 backdrop-blur-sm flex items-start gap-4">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-pink-500/10 font-display text-lg font-bold text-pink-300">
-                PS
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-wider text-haze">About the Author</p>
-                <h3 className="text-base font-semibold text-star mt-0.5">
-                  {loveContent.author.name}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-mist">
-                  {loveContent.author.bio}
-                </p>
-              </div>
-            </div>
           </div>
         </Reveal>
       </article>
