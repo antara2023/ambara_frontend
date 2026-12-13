@@ -17,6 +17,7 @@ import { BirthFields, emptyBirth, validateBirth, type BirthErrors } from "~/comp
 import { Field } from "~/components/form/Field";
 import { useToast } from "~/components/ui/Toaster";
 import { IconBadge } from "~/components/ui/Icon";
+import { Breadcrumb } from "~/components/ui/Breadcrumb";
 import { ToolCard } from "~/components/calc/Cards";
 import { LoadingOrbit, OrbitSystem } from "~/components/result/LoadingOrbit";
 import { ScoreRing } from "~/components/result/ScoreRing";
@@ -47,7 +48,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
     description: tool.description[lang],
     breadcrumbs: [
       { name: "Ambara", path: "/" },
-      { name: translate(lang, "navTools"), path: `/tools/${tool.slug}` },
+      { name: tool.title[lang], path: `/tools/${tool.slug}` },
     ],
   });
 };
@@ -90,6 +91,7 @@ export default function ToolPage({ loaderData }: Route.ComponentProps) {
     <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-14">
       <section className="grid gap-8 pb-10 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
         <div className="lg:sticky lg:top-24 lg:self-start">
+          <Breadcrumb className="rise mb-5" items={[{ label: tool.title[lang] }]} />
           <div className="rise">
             <IconBadge name={tool.icon} hue={tool.hue} size={56} />
           </div>
