@@ -1,3 +1,4 @@
+import { Breadcrumb } from "~/components/ui/Breadcrumb";
 import { useState } from "react";
 import { data, Link, redirect, useNavigate, useSearchParams } from "react-router";
 import {
@@ -254,35 +255,13 @@ export default function BlogIndex({ loaderData }: Route.ComponentProps) {
   return (
     <div className="relative min-h-screen py-10 sm:py-16">
       {/* Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="mx-auto mb-8 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <ol className="flex items-center gap-2 text-xs text-mist sm:text-sm">
-          <li>
-            <Link to={withLang(lang, "/")} className="hover:text-star">
-              Ambara
-            </Link>
-          </li>
-          <ChevronRight size={14} className="text-haze" />
-          <li className={loaderData.currentPage > 1 ? "" : "font-medium text-star"} aria-current={loaderData.currentPage > 1 ? undefined : "page"}>
-            {loaderData.currentPage > 1 ? (
-              <Link to={withLang(lang, "/blog")} className="hover:text-star">
-                {isHi ? "ब्लॉग" : "Blog"}
-              </Link>
-            ) : isHi ? (
-              "ब्लॉग"
-            ) : (
-              "Blog"
-            )}
-          </li>
-          {loaderData.currentPage > 1 && (
-            <>
-              <ChevronRight size={14} className="text-haze" />
-              <li className="font-medium text-star" aria-current="page">
-                {isHi ? `पृष्ठ ${loaderData.currentPage}` : `Page ${loaderData.currentPage}`}
-              </li>
-            </>
-          )}
-        </ol>
-      </nav>
+      <Breadcrumb
+        className="mx-auto mb-8 max-w-7xl px-4 sm:px-6 lg:px-8"
+        items={[
+          loaderData.currentPage > 1 ? { label: isHi ? "ब्लॉग" : "Blog", to: "/blog" } : { label: isHi ? "ब्लॉग" : "Blog" },
+          ...(loaderData.currentPage > 1 ? [{ label: isHi ? `पृष्ठ ${loaderData.currentPage}` : `Page ${loaderData.currentPage}` }] : []),
+        ]}
+      />
 
       {/* Hero Header (H1 and intro copy on page 1 only) */}
       <header className="mx-auto max-w-4xl px-4 text-center sm:px-6">

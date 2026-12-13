@@ -3,6 +3,7 @@ import { fetchCalculatorList, fetchMatchingList } from "~/lib/api.server";
 import { translate, useT } from "~/lib/i18n";
 import { langFromRequest, useLang } from "~/lib/lang";
 import { envFromMatches, seo } from "~/lib/seo";
+import { Breadcrumb } from "~/components/ui/Breadcrumb";
 import { Hub } from "~/components/calc/Hub";
 
 export const headers: Route.HeadersFunction = () => ({
@@ -50,6 +51,7 @@ export default function Calculators({ loaderData }: Route.ComponentProps) {
         lang={lang}
         header={
           <div className="text-center lg:min-w-0 lg:flex-1 lg:text-left">
+            <Breadcrumb className="mb-3 flex justify-center sm:mb-5 lg:justify-start" items={[{ label: t("navCalculators") }]} />
             <h1 className="font-display text-[1.65rem] font-semibold leading-[1.15] tracking-tight text-star sm:text-5xl sm:leading-[1.1]">{lang === "hi" ? "सभी वैदिक ज्योतिष कैलकुलेटर" : "All Vedic Astrology Calculators"}</h1>
             <p className="mx-auto mt-2 max-w-2xl text-base leading-relaxed text-mist sm:mt-4 sm:text-lg lg:mx-0">{t("heroText")}</p>
           </div>
