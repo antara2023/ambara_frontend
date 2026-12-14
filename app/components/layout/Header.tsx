@@ -95,6 +95,7 @@ export function Header() {
   const section = stripLang(pathname);
   const nav = [
     { to: withLang(lang, "/"), label: t("navHome"), active: section === "/" || section === "" },
+    { to: "/horoscope/horoscope-today", label: t("navHoroscope"), active: section.startsWith("/horoscope") },
     ...(kundliLive ? [{ to: withLang(lang, "/kundli"), label: t("navFreeKundli"), active: section === "/kundli" || section.startsWith("/kundli/") }] : []),
     { to: withLang(lang, "/kundli-matching"), label: t("navKundli"), active: section.startsWith("/kundli-matching") },
     { to: withLang(lang, "/calculators"), label: t("navCalculators"), active: section === "/calculators" || section.startsWith("/calculators/") },

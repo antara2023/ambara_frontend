@@ -21,6 +21,7 @@ export function Footer() {
           <p className="eyebrow mb-4">{t("navCalculators")}</p>
           <ul className="space-y-2.5 text-sm">
             <li><Link className="text-mist hover:text-star" to={withLang(lang, "/calculators")}>{t("allCalculatorsTitle")}</Link></li>
+            <li><Link className="text-mist hover:text-star" to="/horoscope/horoscope-today">{t("navHoroscope")}</Link></li>
             {/* Category links commented out. To restore: uncomment the block below.
             {CATEGORIES.map((c) => (
               <li key={c.key}>
