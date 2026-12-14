@@ -1,8 +1,20 @@
-import { Outlet, useLocation, useNavigation } from "react-router";
+import { Outlet, useLocation, useNavigation, type ShouldRevalidateFunctionArgs } from "react-router";
+import type { Route } from "./+types/site-layout";
+import { fetchKundliGenList } from "~/lib/api.server";
+import { langFromPath, langFromRequest } from "~/lib/lang";
 import { motion } from "motion/react";
 import { Header } from "~/components/layout/Header";
 import { Footer } from "~/components/layout/Footer";
 import { useMountedAfterHydration } from "~/lib/hydration";
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const list = await fetchKundliGenList(langFromRequest(request));
+  return { kundliLive: list.length > 0 };
+}
+
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return langFromPath(currentUrl.pathname) !== langFromPath(nextUrl.pathname) || defaultShouldRevalidate;
+}
 
 
 function PageBody() {

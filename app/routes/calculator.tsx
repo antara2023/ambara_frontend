@@ -1,12 +1,11 @@
 import { useMemo } from "react";
 import { Link, redirect } from "react-router";
-import { ChevronRight } from "lucide-react";
 import type { Route } from "./+types/calculator";
-import { fetchCalculator, fetchCalculatorList, fetchMatchingList } from "~/lib/api.server";
+import { fetchCalculator, fetchCalculatorList, fetchKundliGenList, fetchMatchingList } from "~/lib/api.server";
 import { buildHub, cardTitle, CORE,examKey, JAIMINI, SARKARI_GROUPS, type IconName } from "~/lib/catalog";
 import { translate, useT } from "~/lib/i18n";
 import { langFromRequest, withLang } from "~/lib/lang";
-import { KUNDLI_PAGES, KUNDLI_SLUG, kundliPage } from "~/lib/forms";
+import { KUNDLI_GEN_PATH, KUNDLI_PAGES, KUNDLI_SLUG, kundliPage } from "~/lib/forms";
 import { DOC_ALIASES, ogImagePath } from "~/lib/docCatalog";
 import { KundliTabs } from "~/components/calc/KundliTabs";
 import { buildSlugIndex } from "~/lib/links";
@@ -20,6 +19,7 @@ import { Article, headingsOf } from "~/components/content/Article";
 import { Faqs } from "~/components/content/Faqs";
 import { Toc } from "~/components/content/Toc";
 import { IconBadge } from "~/components/ui/Icon";
+import { Breadcrumb } from "~/components/ui/Breadcrumb";
 import { Reveal } from "~/components/ui/Reveal";
 
 export const headers: Route.HeadersFunction = () => ({
@@ -51,14 +51,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       if (target) throw redirect(withLang(lang, `/calculators/${target.slug}`));
     }
   }
-  const [content, list, otherList, matchingList] = await Promise.all([
+  const [content, list, otherList, matchingList, kundliGenList] = await Promise.all([
     fetchCalculator(params.slug ?? kslug, lang),
     fetchCalculatorList(lang),
     fetchCalculatorList(otherLang).catch(() => [] as CalculatorListItem[]),
     onKundliPage ? fetchMatchingList(lang) : Promise.resolve([] as CalculatorListItem[]),
+    onKundliPage ? fetchKundliGenList(lang) : Promise.resolve([] as CalculatorListItem[]),
   ]);
 
   // Kundli matching lives only at /kundli-matching; other calculators only under /calculators
+  if (content.formMode === "kundli") throw redirect(withLang(lang, KUNDLI_GEN_PATH), 301);
   const matching = content.formMode === "matching";
   if (matching && !onKundliPage) throw redirect(withLang(lang, kundliPage(content.slug)?.path ?? "/kundli-matching"));
   if (!matching && onKundliPage) throw new Response("Not found", { status: 404 });
@@ -84,7 +86,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     ).map((c) => ({ slug: c.slug, title: cardTitle(c) })),
     look: lookOf(content),
     // Kundli matching pages that are live (their tabs are shown)
-    kundliAvailable: matchingList.map((c) => c.slug),
+    kundliAvailable: [...matchingList, ...kundliGenList].map((c) => c.slug),
     slugs: { [lang]: lite(list), [otherLang]: lite(otherList) } as Record<Lang, { slug: string; calculatorId: string }[]>,
     alternate: { en: lang === "en" ? self : other, hi: lang === "hi" ? self : other },
   };
@@ -154,23 +156,14 @@ export default function CalculatorPage({ loaderData }: Route.ComponentProps) {
         )}
         <div className="min-w-0 space-y-5 sm:space-y-10 lg:space-y-6">
           <header>
-            <nav aria-label="Breadcrumb" className="rise mb-3 flex flex-wrap items-center gap-1 text-sm text-haze sm:mb-6 lg:mb-2">
-              <Link to={withLang(lang, matching ? "/" : "/calculators")} className="hover:text-star">
-                {matching ? t("navHome") : t("navCalculators")}
-              </Link>
-              <ChevronRight size={14} />
-              {matching && content.slug !== KUNDLI_SLUG && (
-                <>
-                  <Link to={withLang(lang, "/kundli-matching")} className="hover:text-star">
-                    {t("navKundli")}
-                  </Link>
-                  <ChevronRight size={14} />
-                </>
-              )}
-              <span className="text-mist" aria-current="page">
-                {matching ? kundliPage(content.slug)?.label : content.hero?.h1?.split(/[:|–—]\s/)[0] || content.name}
-              </span>
-            </nav>
+            <Breadcrumb
+              className="rise mb-3 sm:mb-6 lg:mb-2"
+              items={[
+                ...(matching && content.slug !== KUNDLI_SLUG ? [{ label: t("navKundli"), to: "/kundli-matching" }] : []),
+                ...(matching ? [] : [{ label: t("navCalculators"), to: "/calculators" }]),
+                { label: matching ? kundliPage(content.slug)?.label ?? content.name : content.hero?.h1?.split(/[:|–—]\s/)[0] || content.name },
+              ]}
+            />
             <div className={`flex items-center gap-5 ${matching ? "justify-center text-center" : ""}`}>
               {!matching && (
                 <div className="rise hidden shrink-0 [animation-delay:60ms] sm:block">

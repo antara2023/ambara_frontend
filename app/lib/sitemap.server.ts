@@ -3,10 +3,10 @@
 // Only English addresses are listed. The /hi pages still work, they are just not in the sitemap.
 // Everything is read from the database / WordPress on request, so new pages appear by themselves. Result and admin
 // pages are never listed. "lastmod" is only given where a real edit date is known.
-import { fetchCalculatorList, loadMatchingList } from "./api.server";
+import { fetchCalculator, fetchCalculatorList, loadMatchingList } from "./api.server";
 import { HIDDEN_IDS } from "./catalog";
 import { serverEnv } from "./env.server";
-import { kundliPage } from "./forms";
+import { KUNDLI_GEN_PATH, KUNDLI_GEN_SLUG, kundliPage } from "./forms";
 import { fetchPosts } from "./wordpress.server";
 import type { CalculatorListItem } from "./types";
 
@@ -28,7 +28,11 @@ const listed = (c: CalculatorListItem) => !HIDDEN_IDS.has(c.calculatorId) && c.s
 
 /** English calculators, followed by the Kundli matching pages */
 async function calculators(): Promise<Url[]> {
-  const [list, matching] = await Promise.all([fetchCalculatorList("en"), loadMatchingList("en")]);
+  const [list, matching, kundli] = await Promise.all([
+    fetchCalculatorList("en"),
+    loadMatchingList("en"),
+    fetchCalculator(KUNDLI_GEN_SLUG, "en").catch(() => null),
+  ]);
   return [
     ...list.filter(listed).map((c): Url => ({
       path: `/calculators/${c.slug}`,
@@ -42,6 +46,7 @@ async function calculators(): Promise<Url[]> {
       changefreq: "weekly",
       priority: c.slug === "kundli-matching" ? "0.9" : "0.8",
     })),
+    ...(kundli?.formMode === "kundli" ? [{ path: KUNDLI_GEN_PATH, lastmod: day(kundli.updatedAt), changefreq: "weekly", priority: "0.9" } as Url] : []),
   ];
 }
 

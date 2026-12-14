@@ -4,7 +4,7 @@ import { Calculator, ChevronDown, ExternalLink, HeartHandshake, LogOut } from "l
 import { useAppDispatch, useAppSelector } from "~/store";
 import { loggedOut } from "~/store/authSlice";
 import { LogoMark } from "~/components/layout/Logo";
-import { KUNDLI_PAGES } from "~/lib/forms";
+import { ALL_KUNDLI_PAGES } from "~/lib/forms";
 import { useAdminListQuery } from "~/store/api";
 
 export const meta = () => [{ title: "Admin | Ambara" }, { name: "robots", content: "noindex, nofollow" }];
@@ -15,10 +15,13 @@ export default function AdminLayout() {
   const dispatch = useAppDispatch();
   const { token, admin, hydrated } = useAppSelector((s) => s.auth);
   const { pathname } = useLocation();
-  const onKundli = pathname.startsWith("/admin/kundli-matching");
+  const onKundli = pathname.startsWith("/admin/kundli");
   // The side bar lists what is in the database (English versions), so anything added shows up here by itself
   const { data: calcs = [] } = useAdminListQuery({ lang: "en" }, { skip: !token });
-  const { data: kundlis = [] } = useAdminListQuery({ lang: "en", kind: "matching" }, { skip: !token });
+  const { data: matchingDocs = [] } = useAdminListQuery({ lang: "en", kind: "matching" }, { skip: !token });
+  const { data: kundliGenDocs = [] } = useAdminListQuery({ lang: "en", kind: "kundli" }, { skip: !token });
+  const kundliDocs = [...kundliGenDocs, ...matchingDocs];
+  const kundliCreated = ALL_KUNDLI_PAGES.filter((p) => kundliDocs.some((c) => c.calculatorId === p.slug)).length;
   const [open, setOpen] = useState<{ calc?: boolean; kundli?: boolean }>({});
   const calcOpen = open.calc ?? !onKundli;
   const kundliOpen = open.kundli ?? onKundli;
@@ -83,23 +86,20 @@ export default function AdminLayout() {
           {/* Kundli Matching: a dropdown with the Kundli pages that exist; the ones not created yet can be added from here */}
           <div className="flex items-center gap-2 md:flex-col md:items-stretch md:gap-0.5 md:pt-1">
             <div className={`flex shrink-0 items-center rounded-xl ${onKundli ? "bg-gold/15 text-gold" : "text-mist hover:bg-fg/[0.05] hover:text-star"}`}>
-              <NavLink to="/admin/kundli-matching" end className="flex flex-1 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-sm font-semibold">
-                <HeartHandshake size={17} /> Kundli Matching <span className="text-xs font-normal opacity-70">{kundlis.length}</span>
+              <NavLink to="/admin/kundli-pages" end className="flex flex-1 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-sm font-semibold">
+                <HeartHandshake size={17} /> Kundli <span className="text-xs font-normal opacity-70">{kundliCreated}</span>
               </NavLink>
-              <button type="button" onClick={() => setOpen((o) => ({ ...o, kundli: !kundliOpen }))} aria-expanded={kundliOpen} aria-label="Show Kundli matching pages" className="grid h-9 w-9 shrink-0 place-items-center">
+              <button type="button" onClick={() => setOpen((o) => ({ ...o, kundli: !kundliOpen }))} aria-expanded={kundliOpen} aria-label="Show Kundli pages" className="grid h-9 w-9 shrink-0 place-items-center">
                 <ChevronDown size={16} className={`transition-transform ${kundliOpen ? "rotate-180" : ""}`} />
               </button>
             </div>
             {kundliOpen && (
               <div className="flex gap-1 md:flex-col">
-                {[
-                  ...[...kundlis].sort((a, b) => KUNDLI_PAGES.findIndex((p) => p.slug === a.calculatorId) - KUNDLI_PAGES.findIndex((p) => p.slug === b.calculatorId)).map((c) => ({ slug: c.calculatorId, label: KUNDLI_PAGES.find((p) => p.slug === c.calculatorId)?.label ?? (c.hero?.h1?.split(/[:|–—]\s/)[0] || c.name), exists: true })),
-                  ...KUNDLI_PAGES.filter((p) => !kundlis.some((c) => c.calculatorId === p.slug)).map((p) => ({ slug: p.slug, label: p.label, exists: false })),
-                ].map((pg) => {
-                  const to = pg.slug === "kundli-matching" ? "/admin/kundli-matching" : `/admin/kundli-matching/${pg.slug}`;
+                {ALL_KUNDLI_PAGES.map((pg) => {
+                  const exists = kundliDocs.some((c) => c.calculatorId === pg.slug);
                   return (
-                    <NavLink key={pg.slug} to={to} end className={({ isActive }) => `shrink-0 truncate whitespace-nowrap rounded-lg px-4 py-1.5 text-sm transition-colors md:ml-6 ${isActive ? "bg-gold/15 font-semibold text-gold" : pg.exists ? "text-mist hover:bg-fg/[0.05] hover:text-star" : "text-haze hover:bg-fg/[0.05] hover:text-star"}`}>
-                      {pg.exists ? "" : "+ "}
+                    <NavLink key={pg.slug} to={pg.admin} end className={({ isActive }) => `shrink-0 truncate whitespace-nowrap rounded-lg px-4 py-1.5 text-sm transition-colors md:ml-6 ${isActive ? "bg-gold/15 font-semibold text-gold" : exists ? "text-mist hover:bg-fg/[0.05] hover:text-star" : "text-haze hover:bg-fg/[0.05] hover:text-star"}`}>
+                      {exists ? "" : "+ "}
                       {pg.label}
                     </NavLink>
                   );

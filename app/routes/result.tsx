@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, redirect, useSearchParams } from "react-router";
 import { ArrowLeft, CalendarHeart, RotateCw } from "lucide-react";
 import type { Route } from "./+types/result";
 import { fetchCalculator } from "~/lib/api.server";
 import { isCompleteBirth, paramsToBirth } from "~/lib/birth";
-import { KUNDLI_SLUG, kundliPage, matchToForms, peopleNeeds } from "~/lib/forms";
+import { KUNDLI_GEN_PATH, KUNDLI_SLUG, kundliPage, matchToForms, peopleNeeds } from "~/lib/forms";
 import { useT } from "~/lib/i18n";
 import { langFromRequest, withLang } from "~/lib/lang";
 import { mapCalculatorResultToBlocks } from "~/lib/result/mapBlocks";
@@ -29,6 +29,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const kslug = params.page ?? KUNDLI_SLUG;
   if (onKundliPage && !kundliPage(kslug)) throw new Response("Not found", { status: 404 });
   const content = await fetchCalculator(params.slug ?? kslug, lang);
+  if (content.formMode === "kundli") throw redirect(`${withLang(lang, `${KUNDLI_GEN_PATH}/result`)}${new URL(request.url).search}`, 301);
   const matching = content.formMode === "matching";
   const kpath = kundliPage(content.slug)?.path ?? "/kundli-matching";
   if (matching !== onKundliPage) throw new Response("Not found", { status: 404 });
@@ -100,13 +101,13 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
     <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-12">
       {/* The title is always centred. Phones and loading: back button + title, the buttons under them. With the two-column reading,
           the buttons line up with the score card and the title is centred over the details card */}
-      <div className={`grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 ${columns ? "lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6" : ""}`}>
+      <div className={`grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-4 sm:grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] sm:gap-y-3 ${columns ? "lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6" : ""}`}>
         <div className={`contents ${columns ? "lg:flex lg:items-center lg:justify-between lg:gap-2" : ""}`}>
           <Link
             to={formPath}
             aria-label={`${t("back")}: ${calc.title.split(/[:|–—]\s/)[0]}`}
             title={calc.title.split(/[:|–—]\s/)[0]}
-            className={`col-start-1 row-start-1 grid h-11 w-11 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold ${columns ? "lg:shrink-0" : ""}`}
+            className={`col-start-1 row-start-2 grid h-11 w-11 sm:row-start-1 place-items-center rounded-full border-2 border-fg text-star transition-colors hover:bg-gold hover:text-on-gold ${columns ? "lg:shrink-0" : ""}`}
           >
             <ArrowLeft size={22} />
           </Link>
@@ -115,11 +116,11 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
             <ResultButtons
               editTo={formPath}
               title={calc.title}
-              className={`col-span-3 row-start-2 mt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 ${columns ? "lg:contents lg:[&>*]:!h-11 lg:[&>*]:!min-h-0 lg:[&>*]:!gap-1.5 lg:[&>*]:!px-2 lg:[&>*]:!text-sm lg:[&_svg]:!size-5" : ""}`}
+              className={`col-start-2 row-start-2 flex items-center justify-between gap-2 sm:col-span-3 sm:col-start-1 sm:mt-2 sm:flex-wrap sm:justify-center sm:gap-3 ${columns ? "lg:contents lg:[&>*]:!h-11 lg:[&>*]:!min-h-0 lg:[&>*]:!gap-1.5 lg:[&>*]:!px-2 lg:[&>*]:!text-sm lg:[&_svg]:!size-5" : ""}`}
             />
           )}
         </div>
-        <h1 className={`col-start-2 row-start-1 text-balance text-center font-display text-3xl font-semibold tracking-tight text-star sm:text-4xl ${columns ? "lg:col-start-2" : ""}`}>{calc.title}</h1>
+        <h1 className={`col-span-2 col-start-1 row-start-1 text-balance text-center font-display text-[1.65rem] font-semibold leading-[1.15] tracking-tight text-star sm:col-span-1 sm:col-start-2 sm:text-4xl ${columns ? "lg:col-start-2" : ""}`}>{calc.title}</h1>
       </div>
 
       <div className="mt-6 sm:mt-8">

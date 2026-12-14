@@ -21,7 +21,7 @@ const slide = {
 
 /** The calculator form when the admin built it: one step per form, each with its own heading and subtitle. The first form
  *  that asks for birth details is the visitor, the second one a partner; extra questions of every form become the answers. */
-export function DynamicForm({ slug, lang, forms }: { slug: string; lang: Lang; forms: FormDef[] }) {
+export function DynamicForm({ slug, lang, forms, resultPath }: { slug: string; lang: Lang; forms: FormDef[]; resultPath?: string }) {
   const t = useT();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -66,7 +66,7 @@ export function DynamicForm({ slug, lang, forms }: { slug: string; lang: Lang; f
     const [f0, f1] = forms.filter(isPersonForm);
     const visitor = pickFields(people[0], f0.fields);
     const partner = f1 ? pickFields(people[1], f1.fields) : undefined;
-    navigate(`${withLang(lang, `/calculators/${slug}/result`)}?${birthToParams(visitor, answers, partner)}`);
+    navigate(`${withLang(lang, resultPath ?? `/calculators/${slug}/result`)}?${birthToParams(visitor, answers, partner)}`);
   };
 
   const submit = (e: React.FormEvent) => {
