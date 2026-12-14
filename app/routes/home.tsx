@@ -1,5 +1,7 @@
 import type { Route } from "./+types/home";
 import { fetchCalculatorList, fetchMatchingList } from "~/lib/api.server";
+import { serverEnv } from "~/lib/env.server";
+import { fetchHoroscopeSettings, fetchTodaySky } from "~/lib/horoscope.server";
 import { translate } from "~/lib/i18n";
 import { langFromRequest, useLang } from "~/lib/lang";
 import { envFromMatches, seo } from "~/lib/seo";
@@ -12,8 +14,20 @@ export const headers: Route.HeadersFunction = () => ({
 
 export async function loader({ request }: Route.LoaderArgs) {
   const lang = langFromRequest(request);
-  const [list, matching] = await Promise.all([fetchCalculatorList(lang), fetchMatchingList(lang)]);
-  return { lang, list, matching };
+  const [list, matching, todaySkyData, horoscopeSettings] = await Promise.all([
+    fetchCalculatorList(lang),
+    fetchMatchingList(lang),
+    fetchTodaySky(),
+    fetchHoroscopeSettings(),
+  ]);
+  return {
+    lang,
+    list,
+    matching,
+    todaySkyData,
+    showYearly2027: horoscopeSettings?.showYearly2027 ?? true,
+    apiUrl: serverEnv.publicApiUrl,
+  };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
@@ -37,5 +51,14 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const lang = useLang();
-  return <PopHome list={loaderData.list} matching={loaderData.matching} lang={lang} />;
+  return (
+    <PopHome
+      list={loaderData.list}
+      matching={loaderData.matching}
+      lang={lang}
+      todaySkyData={loaderData.todaySkyData}
+      apiUrl={loaderData.apiUrl}
+      showYearly2027={loaderData.showYearly2027}
+    />
+  );
 }

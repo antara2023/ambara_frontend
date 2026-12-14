@@ -27,6 +27,9 @@ export default [
     ...localized("blog/page/:page", "routes/blog.tsx", "blog-page"),
     ...localized("blogs", "routes/blogs-redirect.tsx", "blogs-redirect"),
     ...localized("blog/:slug", "routes/blog-post.tsx", "blog-post"),
+    // Horoscope (English only: /horoscope/*)
+    route("horoscope/:type", "routes/horoscope-hub.tsx", { id: "en-horoscope-hub" }),
+    route("horoscope/:type/:zodiac", "routes/horoscope-spoke.tsx", { id: "en-horoscope-spoke" }),
     // Lumi chat (English only for now)
     route("lumi", "routes/lumi.tsx", { id: "en-lumi" }),
   ]),
@@ -42,6 +45,7 @@ export default [
 
   // Sitemap index + one file per section (SECTIONS in lib/sitemap.server.ts)
   route("sitemap.xml", "routes/sitemap.ts"),
+  route("horoscope.xml", "routes/horoscope-xml.ts"),
   ...["pages", "calculators-en", "blogs"].map((s) => route(`${s}.xml`, "routes/sitemap-section.ts", { id: `sitemap-${s}` })),
   route("robots.txt", "routes/robots.ts"),
   route("*", "routes/not-found.tsx"),

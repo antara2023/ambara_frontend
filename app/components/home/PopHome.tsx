@@ -10,9 +10,24 @@ import { withLang } from "~/lib/lang";
 import type { CalculatorListItem, Lang } from "~/lib/types";
 import { ColorCard } from "~/components/calc/Cards";
 import { CalculatorForm } from "~/components/form/CalculatorForm";
+import { HomeHoroscopeSection } from "~/components/horoscope/HomeHoroscopeSection";
 import { LumiLauncher } from "~/components/lumi/LumiLauncher";
 
-export function PopHome({ list, matching, lang }: { list: CalculatorListItem[]; matching?: CalculatorListItem[]; lang: Lang }) {
+export function PopHome({
+  list,
+  matching,
+  lang,
+  todaySkyData,
+  apiUrl = "",
+  showYearly2027 = true,
+}: {
+  list: CalculatorListItem[];
+  matching?: CalculatorListItem[];
+  lang: Lang;
+  todaySkyData?: any;
+  apiUrl?: string;
+  showYearly2027?: boolean;
+}) {
   const t = useT();
   const hub = useMemo(() => buildDocHub(list, lang, matching), [list, lang, matching]);
   const total = hub.categories.reduce((n, c) => n + c.items.length, 0);
@@ -84,6 +99,14 @@ export function PopHome({ list, matching, lang }: { list: CalculatorListItem[]; 
           </div>
         </section>
       )}
+
+      {/* Daily Horoscope Interactive Widget */}
+      <HomeHoroscopeSection
+        lang={lang}
+        todaySkyData={todaySkyData}
+        apiUrl={apiUrl}
+        showYearly2027={showYearly2027}
+      />
 
       {/* Every calculator as a plain link, so search engines reach all of them from the home page */}
       <nav aria-labelledby="all-links" className="mx-auto mt-10 max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">

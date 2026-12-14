@@ -8,6 +8,7 @@ const STRINGS = {
   themeLight: { en: "Switch to light theme", hi: "लाइट थीम चुनें" },
   themeDark: { en: "Switch to dark theme", hi: "डार्क थीम चुनें" },
   navKundli: { en: "Kundli", hi: "कुंडली" },
+  navHoroscope: { en: "Horoscope", hi: "राशिफल" },
   navCalculators: { en: "Calculators", hi: "कैलकुलेटर" },
   navTools: { en: "Life questions", hi: "जीवन के प्रश्न" },
   navBlog: { en: "Blogs", hi: "ब्लॉग" },
