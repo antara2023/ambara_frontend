@@ -486,6 +486,35 @@ function body(type: string, d: Any) {
           <Tiles tiles={[{ label: d.isMasterNumber ? "Master number" : "Life path", value: `${d.lifePathNumber}`, note: d.calculation, hue: 48 }, { label: "Birthday number", value: `${d.birthDayNumber}`, hue: 30 }]} />
         </Section>
       );
+    case "coreNumbers": {
+      const card = (label: string, c: Any | null | undefined, hue: number, note?: string): Tile | null =>
+        c ? { label, value: `${c.number}`, note: note ?? (c.isMasterNumber ? `Master number · base ${c.base}` : undefined), hue } : null;
+      const links: string[] = [...(d.numberLinks?.repeated || []), ...(d.numberLinks?.matches || []), ...(d.numberLinks?.gaps || [])];
+      return (
+        <>
+          <Section title="Your five core numbers">
+            <Tiles
+              tiles={tiles(
+                card("Life Path", d.lifePath, 48, d.lifePath?.isMasterNumber ? `Master number · base ${d.lifePath.base}` : undefined),
+                card("Expression", d.expression, 260),
+                card("Soul Urge", d.soulUrge, 330),
+                card("Personality", d.personality, 200),
+                d.birthday ? { label: "Birthday", value: `${d.birthday.number}`, note: `Born on day ${d.birthday.rawDay}`, hue: 30 } : null,
+              )}
+            />
+          </Section>
+          <Section title="How each number is worked out">
+            <Items items={[d.lifePath?.calculation, d.expression?.calculation, d.soulUrge?.calculation, d.personality?.calculation].filter(Boolean)} />
+            {!d.nameEnteredIsLatin && <p className="mt-2 text-sm text-mist">Expression, Soul Urge and Personality need the name in English letters.</p>}
+          </Section>
+          {(links.length > 0 || d.karmicDebt?.length > 0) && (
+            <Section title="How your numbers connect">
+              <Items items={[...links, ...(d.karmicDebt || []).map((k: Any) => `Karmic debt ${k.number} in your ${k.from} number`)]} />
+            </Section>
+          )}
+        </>
+      );
+    }
     case "luckyNumber":
       return (
         <>
@@ -526,7 +555,7 @@ export function WesternPanel({ type, data }: { type: string; data: unknown }) {
     return null; // never break the reading because of a display problem
   }
   if (!content) return null;
-  const isChart = !["lifePath", "luckyNumber", "zodiacCompatibility", "sunSign", "vedicSign", "astrocartography"].includes(type);
+  const isChart = !["lifePath", "luckyNumber", "coreNumbers", "zodiacCompatibility", "sunSign", "vedicSign", "astrocartography"].includes(type);
   return (
     <div className="panel overflow-hidden">
       <div className="px-5 pt-5 sm:px-7">
