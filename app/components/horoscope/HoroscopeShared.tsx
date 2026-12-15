@@ -57,7 +57,10 @@ export function PeriodNavPills({
 }) {
   const periods = MAIN_PERIODS.filter((p) => (p === "horoscope-2027" ? showYearly2027 : true));
   return (
-    <nav aria-label="Horoscope periods" className="flex flex-wrap gap-2">
+    <nav
+      aria-label="Horoscope periods"
+      className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0"
+    >
       {periods.map((p) => {
         const active = p === currentType;
         const label = PERIOD_LABELS[p]?.[lang === "hi" ? "shortHi" : "shortEn"] || p;
@@ -66,7 +69,7 @@ export function PeriodNavPills({
             key={p}
             to={zodiac ? horoscopeSpokePath(lang, p, zodiac) : horoscopeHubPath(lang, p)}
             aria-current={active ? "page" : undefined}
-            className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
               active
                 ? "border-gold bg-gold text-on-gold"
                 : "border-fg/15 bg-night/70 text-mist hover:border-gold/50 hover:text-star"
@@ -82,14 +85,17 @@ export function PeriodNavPills({
 
 export function TopicNavPills({ currentType, lang }: { currentType: string; lang: Lang }) {
   return (
-    <nav aria-label="Horoscope topics" className="flex flex-wrap gap-2">
+    <nav
+      aria-label="Horoscope topics"
+      className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0"
+    >
       {TODAY_TOPICS.map((t) => {
         const active = t.type === currentType;
         return (
           <Link
             key={t.type}
             to={horoscopeHubPath(lang, t.type)}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+            className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition ${
               active
                 ? "border-aurora bg-aurora/20 text-star"
                 : "border-fg/10 bg-fg/5 text-mist hover:border-aurora/40 hover:text-star"
