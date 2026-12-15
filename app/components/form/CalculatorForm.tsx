@@ -122,7 +122,7 @@ export function CalculatorForm({
       <AnimatePresence mode="wait" custom={dir} initial={false}>
         {step === 0 ? (
           <motion.form key="birth" custom={dir} variants={slide} initial="enter" animate="center" exit="exit" transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} onSubmit={submitBirth} noValidate className="relative">
-            <BirthFields value={birth} onChange={update} errors={errors} needs={needs} nameHint={calculatorType === "luckyNumber" ? t("nameHintLucky") : undefined} />
+            <BirthFields value={birth} onChange={update} errors={errors} needs={needs} nameHint={calculatorType === "luckyNumber" ? t("nameHintLucky") : calculatorType === "coreNumbers" ? t("nameHintCore") : undefined} />
             <div className="mt-7 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="flex items-center gap-1.5 text-xs text-haze">
                 <Lock size={13} /> {t("privacyNote")}

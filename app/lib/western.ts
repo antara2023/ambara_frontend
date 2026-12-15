@@ -18,6 +18,7 @@ const FORM_OF: Record<string, FormKind> = {
   sunSign: "dateOnly",
   lifePath: "numerology",
   luckyNumber: "numerology",
+  coreNumbers: "numerology",
   synastry: "couple",
   composite: "couple",
   zodiacCompatibility: "coupleDate",
@@ -27,7 +28,7 @@ const FORM_OF: Record<string, FormKind> = {
 export const WESTERN_TYPES = new Set([
   "birthChart", "bigThree", "sunSign", "moonSign", "risingSign", "zodiacCompatibility", "synastry", "composite",
   "venusSign", "marsSign", "lilith", "midheaven", "northNode", "lifePath", "astrocartography", "partOfFortune",
-  "jupiterSign", "luckyNumber", "saturnReturn", "solarReturn", "transit", "mercuryRetrograde", "vedicSign",
+  "jupiterSign", "luckyNumber", "coreNumbers", "saturnReturn", "solarReturn", "transit", "mercuryRetrograde", "vedicSign",
 ]);
 
 export const formOf = (calculatorType?: string): FormKind => FORM_OF[calculatorType || ""] || "natal";
