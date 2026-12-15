@@ -188,10 +188,10 @@ export function HoroscopeCategorySpokeView({
 
             {/* Period switcher + CTA */}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-fg/10 pt-4">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
                 <Link
                   to={horoscopeSpokePath("en", basePeriod, zodiac)}
-                  className="rounded-full border border-fg/15 bg-fg/5 px-3.5 py-1.5 text-xs font-semibold text-mist transition hover:border-fg/30 hover:text-star"
+                  className="shrink-0 whitespace-nowrap rounded-full border border-fg/15 bg-fg/5 px-3.5 py-1.5 text-xs font-semibold text-mist transition hover:border-fg/30 hover:text-star"
                 >
                   All Areas
                 </Link>
@@ -202,7 +202,7 @@ export function HoroscopeCategorySpokeView({
                     <Link
                       key={dp.base}
                       to={horoscopeSpokePath("en", slug, zodiac)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                      className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                         active
                           ? "border border-gold/60 bg-gold/20 text-gold shadow-sm"
                           : "border border-fg/15 bg-fg/5 text-mist hover:border-fg/30 hover:text-star"
@@ -221,7 +221,7 @@ export function HoroscopeCategorySpokeView({
             </div>
 
             {/* Zodiac Pills */}
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0">
               {EN_ZODIACS.map((z) => {
                 const sm = ENGLISH_SIGN_METAS.find((m) => m.slug === z)!;
                 const active = z === zodiac;
@@ -229,7 +229,7 @@ export function HoroscopeCategorySpokeView({
                   <Link
                     key={z}
                     to={horoscopeSpokePath("en", currentType, z)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition ${
                       active
                         ? "border border-aurora/60 bg-aurora/20 text-star"
                         : "border border-fg/10 bg-fg/[0.03] text-mist hover:border-fg/25 hover:text-star"

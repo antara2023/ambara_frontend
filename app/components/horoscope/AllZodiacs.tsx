@@ -11,7 +11,6 @@ import {
   PeriodNavPills,
   TodaysSkyMenu,
   TonePill,
-  TopicNavPills,
   horoscopeHubPath,
   horoscopeSpokePath,
   useSelectedCity,
@@ -47,7 +46,8 @@ export function AllZodiacs({
   showYearly2027?: boolean;
 }) {
   const [cityKey, setCityKey] = useSelectedCity();
-  const [activeTopic, setActiveTopic] = useState<"overview" | "love" | "career" | "finance" | "health" | "family">("overview");
+  const fieldKey = TOPIC_FIELD_MAP[currentType] || "overview";
+  const [activeTopic, setActiveTopic] = useState<"overview" | "love" | "career" | "finance" | "health" | "family">(fieldKey);
   const apiMap = useMemo(() => {
     const m: Record<string, any> = {};
     for (const item of apiItems || []) {
@@ -60,7 +60,6 @@ export function AllZodiacs({
   const hiMaster = useMemo(() => getDailyHoroscopeMaster(date, apiMap), [date, apiMap]);
   const otherLang: Lang = lang === "en" ? "hi" : "en";
   const label = PERIOD_LABELS[currentType]?.[lang === "hi" ? "hi" : "en"] || "Horoscope";
-  const fieldKey = TOPIC_FIELD_MAP[currentType] || "overview";
   const isTopicHub = currentType.endsWith("-horoscope-today") && currentType !== "horoscope-today";
 
   return (
@@ -84,7 +83,11 @@ export function AllZodiacs({
 
           <div className="space-y-3">
             <PeriodNavPills currentType={currentType} lang={lang} showYearly2027={showYearly2027} />
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Horoscope categories">
+            <div
+              className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0"
+              role="tablist"
+              aria-label="Horoscope categories"
+            >
               {[
                 { key: "overview" as const, label: "Overview" },
                 { key: "love" as const, label: "Love" },
@@ -101,7 +104,7 @@ export function AllZodiacs({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveTopic(tab.key)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm ${
                       active
                         ? "border border-aurora/60 bg-aurora/20 text-star shadow-sm"
                         : "border border-fg/15 bg-fg/5 text-mist hover:border-fg/30 hover:text-star"
@@ -112,7 +115,6 @@ export function AllZodiacs({
                 );
               })}
             </div>
-            {isTopicHub && <TopicNavPills currentType={currentType} lang={lang} />}
           </div>
 
           <h1 className="mt-7 font-display text-3xl font-semibold leading-tight tracking-tight text-star sm:text-5xl">
