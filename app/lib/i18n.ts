@@ -59,6 +59,7 @@ const STRINGS = {
   formSubtitleDate: { en: "Only your date of birth is needed.", hi: "केवल जन्म तिथि आवश्यक है।" },
   formSubtitleNumerology: { en: "Your name and date of birth are all we need.", hi: "केवल नाम और जन्म तिथि आवश्यक है।" },
   formSubtitleCoupleDate: { en: "Only names and dates of birth are needed.", hi: "केवल नाम और जन्म तिथि आवश्यक है।" },
+  nameHintName: { en: "Write the name you use every day, spelled the way you want it read; every letter counts towards your Destiny number.", hi: "वही नाम लिखें जो आप रोज़ इस्तेमाल करते हैं, उसी वर्तनी में; हर अक्षर आपके भाग्य अंक में गिना जाता है।" },
   nameHintCore: { en: "Write your full name as it was given at birth; it sets your Expression, Soul Urge and Personality numbers.", hi: "अपना पूरा नाम वैसे ही लिखें जैसा जन्म के समय रखा गया था; इससे व्यक्तित्व और आत्मा के अंक निकलते हैं।" },
   nameHintLucky: { en: "Write the name you use every day; it sets your name number.", hi: "वही नाम लिखें जो आप रोज़ उपयोग करते हैं; इससे नामांक निकलता है।" },
   partnerLabel: { en: "Partner", hi: "साथी" },
