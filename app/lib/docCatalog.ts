@@ -1,4 +1,4 @@
-// The calculator hub as laid out in the "Category Color Codes" doc: six categories, each with its own colour, and a
+// The calculator hub as laid out in the "Category Color Codes" doc: the categories below, each with its own colour, and a
 // fixed "Popular" list whose cards take the colour of their home category.
 //   color = icons, labels and borders        tint = card background
 // The calculators themselves come from the database. Every entry below says which database record(s) it stands for
@@ -102,6 +102,16 @@ export const DOC_CATEGORIES: CategoryDef[] = [
       { id: "tithi-calculator", label: "Tithi Calculator", icon: "moon-star", match: ["tithi-calculator"] },
       { id: "dasha-calculator", label: "Dasha Calculator", icon: "calendar-clock", match: ["dasha-calculator", "vimshottari-dasha-calculator"] },
     ],
+  },
+  {
+    // No built-in entries on purpose: calculators are placed here from the admin (Hub category = Career & Jobs), and the
+    // heading shows up on the Calculators page as soon as one is. The backend accepts the same key (calculator.schemas.js).
+    key: "career",
+    title: { en: "Career & Jobs", hi: "करियर और नौकरी" },
+    text: { en: "When a job may come, which field suits you, and how your career is likely to grow.", hi: "नौकरी कब मिल सकती है, कौन सा क्षेत्र आपके अनुकूल है और करियर कैसे आगे बढ़ेगा।" },
+    color: "#15803D",
+    tint: "#DCFCE7",
+    entries: [],
   },
 ];
 
