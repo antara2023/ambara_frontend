@@ -4,14 +4,16 @@ import type { IconName } from "./catalog";
 import type { Lang } from "./types";
 
 /** What the form asks for (must match backend astro/western/western.service.js FORMS). */
-export type FormKind = "natal" | "dateOnly" | "numerology" | "couple" | "coupleDate";
+export type FormKind = "natal" | "dateOnly" | "numerology" | "couple" | "coupleDate" | "nameCouple";
 
-export const FORM_NEEDS: Record<FormKind, { time: boolean; place: boolean; partner: boolean }> = {
+/** What a calculator needs from each person. `dob: false` means the date of birth is optional (name-based calculators). */
+export const FORM_NEEDS: Record<FormKind, { time: boolean; place: boolean; partner: boolean; dob?: boolean }> = {
   natal: { time: true, place: true, partner: false },
   dateOnly: { time: false, place: false, partner: false },
   numerology: { time: false, place: false, partner: false },
   couple: { time: true, place: true, partner: true },
   coupleDate: { time: false, place: false, partner: true },
+  nameCouple: { time: false, place: false, partner: true, dob: false },
 };
 
 const FORM_OF: Record<string, FormKind> = {
@@ -20,6 +22,7 @@ const FORM_OF: Record<string, FormKind> = {
   luckyNumber: "numerology",
   coreNumbers: "numerology",
   nameNumerology: "numerology",
+  nameCompatibility: "nameCouple",
   synastry: "couple",
   composite: "couple",
   zodiacCompatibility: "coupleDate",
@@ -29,7 +32,7 @@ const FORM_OF: Record<string, FormKind> = {
 export const WESTERN_TYPES = new Set([
   "birthChart", "bigThree", "sunSign", "moonSign", "risingSign", "zodiacCompatibility", "synastry", "composite",
   "venusSign", "marsSign", "lilith", "midheaven", "northNode", "lifePath", "astrocartography", "partOfFortune",
-  "jupiterSign", "luckyNumber", "coreNumbers", "nameNumerology", "saturnReturn", "solarReturn", "transit", "mercuryRetrograde", "vedicSign",
+  "jupiterSign", "luckyNumber", "coreNumbers", "nameNumerology", "nameCompatibility", "saturnReturn", "solarReturn", "transit", "mercuryRetrograde", "vedicSign",
 ]);
 
 export const formOf = (calculatorType?: string): FormKind => FORM_OF[calculatorType || ""] || "natal";

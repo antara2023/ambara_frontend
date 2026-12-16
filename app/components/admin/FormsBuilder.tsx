@@ -24,6 +24,7 @@ export function FormsBuilder({
   lang,
   legacyQuestions = 0,
   onConvertDefault,
+  fieldHint,
 }: {
   forms: FormDef[];
   onChange: (forms: FormDef[]) => void;
@@ -32,6 +33,8 @@ export function FormsBuilder({
   legacyQuestions?: number;
   /** Turns the standard form of an older calculator into editable forms */
   onConvertDefault?: () => void;
+  /** Replaces the standard line under "Birth details" (for calculators that do not need the date of birth) */
+  fieldHint?: string;
 }) {
   const update = (i: number, f: FormDef) => onChange(forms.map((x, j) => (j === i ? f : x)));
 
@@ -104,7 +107,7 @@ export function FormsBuilder({
                     </Field>
                   </div>
 
-                  <FieldPicker form={f} onChange={(next) => update(i, next)} />
+                  <FieldPicker form={f} onChange={(next) => update(i, next)} hint={fieldHint} />
 
                   <div>
                     <h4 className="mb-1 text-sm font-semibold text-star">Extra questions</h4>

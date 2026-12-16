@@ -574,6 +574,49 @@ function body(type: string, d: Any) {
         </>
       );
     }
+    case "nameCompatibility": {
+      if (!d.namesEnteredAreLatin) {
+        return (
+          <Section title="Your names">
+            <p className="text-sm text-mist">The name numbers need both names in English letters. Please enter both names in English to compare them.</p>
+          </Section>
+        );
+      }
+      const num = (c: Any | null | undefined) => (c ? `${c.number}${c.isMasterNumber ? ` (master, base ${c.base})` : ""} · ${c.planet}` : "-");
+      const a = d.personA;
+      const b = d.personB;
+      const rows: string[][] = [
+        ["Name number", num(a.destinyNumber), num(b.destinyNumber)],
+        ["Soul urge", num(a.soulUrgeNumber), num(b.soulUrgeNumber)],
+        ["Personality", num(a.personalityNumber), num(b.personalityNumber)],
+        ...(d.birthDatesGiven
+          ? [
+              ["Mulank (birth day)", `${a.mulank.number} · ${a.mulank.planet}`, `${b.mulank.number} · ${b.mulank.planet}`],
+              ["Bhagyank (full date)", `${a.bhagyank.number} · ${a.bhagyank.planet}`, `${b.bhagyank.number} · ${b.bhagyank.planet}`],
+            ]
+          : []),
+      ];
+      const say = (r?: string) => (r === "friendly" ? "friendly" : r === "challenging" ? "challenging" : "neutral");
+      return (
+        <>
+          <Section title="Your numbers side by side">
+            <Table head={["", a.name, b.name]} rows={rows} />
+          </Section>
+          <Section title="How the numbers meet">
+            <Items items={(d.pairHarmony || []).map((h: Any) => `${h.pair}: ${say(h.rating)} (${h.reason})`)} />
+            {!d.birthDatesGiven && <p className="mt-2 text-sm text-mist">Add both birth dates for a deeper match with the birth numbers.</p>}
+          </Section>
+          <Section title="Your relationship number">
+            <Items items={[`${d.relationshipNumber.number}, ruled by ${d.relationshipNumber.planet}. ${d.relationshipNumber.calculation}`, `Using the ${d.system} system, the one most used in India.`]} />
+          </Section>
+          {d.sharedLuckyDates?.length > 0 && (
+            <Section title="Dates that suit you both">
+              <Items items={d.sharedLuckyDates} />
+            </Section>
+          )}
+        </>
+      );
+    }
     case "luckyNumber":
       return (
         <>
@@ -614,7 +657,7 @@ export function WesternPanel({ type, data }: { type: string; data: unknown }) {
     return null; // never break the reading because of a display problem
   }
   if (!content) return null;
-  const isChart = !["lifePath", "luckyNumber", "coreNumbers", "nameNumerology", "zodiacCompatibility", "sunSign", "vedicSign", "astrocartography"].includes(type);
+  const isChart = !["lifePath", "luckyNumber", "coreNumbers", "nameNumerology", "nameCompatibility", "zodiacCompatibility", "sunSign", "vedicSign", "astrocartography"].includes(type);
   return (
     <div className="panel overflow-hidden">
       <div className="px-5 pt-5 sm:px-7">
