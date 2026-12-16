@@ -183,12 +183,15 @@ export default function AdminEdit() {
       }
     } else if (draft.forms.length) {
       const people = draft.forms.filter(isPersonForm);
+      const kind = formOf(draft.compute.calculatorType);
+      const need = FORM_NEEDS[kind];
+      const dobRequired = need.dob !== false; // name-based calculators (name compatibility) can leave the date out
       const keys = new Set<string>();
       draft.forms.forEach((f, i) => {
         const n = `Form ${i + 1}`;
         if (!f.title.trim()) p.push(`${n}: add a heading`);
         if (!f.fields.length && !f.questions.length) p.push(`${n} is empty: add a birth detail or a question`);
-        if (isPersonForm(f) && !f.fields.includes("dob")) p.push(`${n}: add the Date of birth`);
+        if (dobRequired && isPersonForm(f) && !f.fields.includes("dob")) p.push(`${n}: add the Date of birth`);
         f.questions.forEach((q, j) => {
           if (!q.label.trim() || !q.name.trim()) p.push(`${n}, question ${j + 1}: the question and its key are required`);
           if (q.type === "select" && !q.options?.length) p.push(`${n}, question ${j + 1}: add options for a dropdown`);
@@ -196,17 +199,16 @@ export default function AdminEdit() {
           keys.add(q.name);
         });
       });
-      if (!people.length) p.push("Add the Date of birth to one of the forms");
+      if (!people.length) p.push(dobRequired ? "Add the Date of birth to one of the forms" : "Add the Full name to one of the forms");
       if (people.length > 2) p.push("Only two forms can ask for birth details (the visitor and a partner)");
       // What the calculation itself needs from the visitor
-      const need = FORM_NEEDS[formOf(draft.compute.calculatorType)];
       people.forEach((f, i) => {
         const who = people.length > 1 ? `Form with birth details #${i + 1}` : "The birth details form";
         if (need.time && !f.fields.includes("tob")) p.push(`${who}: this calculator needs the Time of birth`);
         if (need.place && !f.fields.includes("pob")) p.push(`${who}: this calculator needs the Place of birth`);
       });
       if (need.partner && people.length < 2) p.push("This calculator compares two people: add a second form with birth details");
-      if (formOf(draft.compute.calculatorType) === "numerology") people.forEach((f) => !f.fields.includes("name") && p.push("This calculator needs the Full name"));
+      if (kind === "numerology" || kind === "nameCouple") people.forEach((f) => !f.fields.includes("name") && p.push("This calculator needs the Full name"));
     }
     return p;
   }, [draft, isNew]);
@@ -414,6 +416,7 @@ export default function AdminEdit() {
                 onChange={(forms) => set("forms", forms)}
                 lang={lang}
                 legacyQuestions={draft.customFields.length}
+                fieldHint={FORM_NEEDS[formOf(draft.compute.calculatorType)].dob === false ? "Click + to add a field to this form. This calculator works from the two names alone: the date of birth is optional. Add it to also compare the birth numbers." : undefined}
                 onConvertDefault={() => set("forms", legacyToForms(draft.compute.calculatorType, draft.customFields, lang))}
               />
             )}

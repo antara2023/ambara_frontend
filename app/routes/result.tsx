@@ -58,7 +58,7 @@ export default function ResultPage({ loaderData }: Route.ComponentProps) {
   // Admin-built forms decide what was asked; otherwise the calculator type does
   const dyn = calc.forms.length > 0;
   const people = dyn ? peopleNeeds(calc.forms) : [];
-  const none = { name: false, time: false, place: false };
+  const none = { name: false, time: false, place: false, dob: true };
   const needs = dyn ? { time: !!people[0]?.time, place: !!people[0]?.place, partner: people.length > 1 } : FORM_NEEDS[formOf(calc.type)];
   const complete = dyn
     ? isCompleteBirth(birth, people[0] ?? none) && (!needs.partner || (!!partner && isCompleteBirth(partner, people[1] ?? none)))

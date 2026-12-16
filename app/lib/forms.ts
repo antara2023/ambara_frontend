@@ -18,7 +18,7 @@ export const isPersonForm = (f: FormDef) => f.fields.length > 0;
 
 /** What each person form asks for (index 0 = visitor, 1 = partner). */
 export const peopleNeeds = (forms: FormDef[]) =>
-  forms.filter(isPersonForm).map((f) => ({ name: f.fields.includes("name"), time: f.fields.includes("tob"), place: f.fields.includes("pob") }));
+  forms.filter(isPersonForm).map((f) => ({ name: f.fields.includes("name"), time: f.fields.includes("tob"), place: f.fields.includes("pob"), dob: f.fields.includes("dob") }));
 
 export const newFormId = () => `f${Math.random().toString(36).slice(2, 8)}`;
 
@@ -37,7 +37,7 @@ export const autoKey = (label: string) =>
 export const pickFields = (b: BirthDetails, fields: BirthFieldKey[]): BirthDetails => ({
   name: fields.includes("name") ? b.name.trim() : "",
   gender: fields.includes("gender") ? b.gender : "",
-  dob: b.dob,
+  dob: fields.includes("dob") ? b.dob : "",
   tob: fields.includes("tob") ? b.tob : "",
   place: fields.includes("pob") ? b.place.trim() : "",
 });
