@@ -1,12 +1,13 @@
 // The sitemap: /sitemap.xml is an index that points to one file per section.
-//   /pages.xml  /calculators-en.xml (calculators and Kundli matching)  /blogs.xml
-// Only English addresses are listed. The /hi pages still work, they are just not in the sitemap.
+//   /pages.xml (home, Kundli matching, Lumi)  /calculators-en.xml (the calculators hub and every calculator)  /blogs.xml
+// Only English addresses are listed. Hindi is switched off (lib/paths.ts): every /hi address redirects to English.
 // Everything is read from the database / WordPress on request, so new pages appear by themselves. Result and admin
 // pages are never listed. "lastmod" is only given where a real edit date is known.
 import { fetchCalculator, fetchCalculatorList, loadMatchingList } from "./api.server";
 import { HIDDEN_IDS } from "./catalog";
 import { serverEnv } from "./env.server";
 import { KUNDLI_GEN_PATH, KUNDLI_GEN_SLUG, kundliPage } from "./forms";
+import { LUMI_PATH } from "./paths";
 import { fetchPosts } from "./wordpress.server";
 import type { CalculatorListItem } from "./types";
 
@@ -24,22 +25,13 @@ const day = (value?: string) => value?.slice(0, 10) || undefined;
 const newest = (dates: (string | undefined)[]) => dates.filter(Boolean).sort().at(-1);
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const listed = (c: CalculatorListItem) => !HIDDEN_IDS.has(c.calculatorId) && c.slug !== "love-calculator";
+const listed = (c: CalculatorListItem) => !HIDDEN_IDS.has(c.calculatorId);
 
-/** English calculators, followed by the Kundli matching pages */
-async function calculators(): Promise<Url[]> {
-  const [list, matching, kundli] = await Promise.all([
-    fetchCalculatorList("en"),
-    loadMatchingList("en"),
-    fetchCalculator(KUNDLI_GEN_SLUG, "en").catch(() => null),
-  ]);
+/** The Kundli matching pages (their own section of the site, not part of Calculators): the matching pages and the
+ *  Kundli generator. They are listed in pages.xml. */
+async function kundliMatching(): Promise<Url[]> {
+  const [matching, kundli] = await Promise.all([loadMatchingList("en"), fetchCalculator(KUNDLI_GEN_SLUG, "en").catch(() => null)]);
   return [
-    ...list.filter(listed).map((c): Url => ({
-      path: `/calculators/${c.slug}`,
-      lastmod: day(c.updatedAt),
-      changefreq: "weekly",
-      priority: c.listing?.group === "popular" ? "0.9" : "0.7",
-    })),
     ...matching.map((c): Url => ({
       path: kundliPage(c.slug)!.path,
       lastmod: day(c.updatedAt),
@@ -48,6 +40,25 @@ async function calculators(): Promise<Url[]> {
     })),
     ...(kundli?.formMode === "kundli" ? [{ path: KUNDLI_GEN_PATH, lastmod: day(kundli.updatedAt), changefreq: "weekly", priority: "0.9" } as Url] : []),
   ];
+}
+
+/** The calculators hub, the love calculator (a page of its own, not in the database) and every other English
+ *  calculator. A path is listed once even if the database also returns it. */
+async function calculators(): Promise<Url[]> {
+  const list = await fetchCalculatorList("en");
+  const urls: Url[] = list.filter(listed).map((c): Url => ({
+    path: `/calculators/${c.slug}`,
+    lastmod: day(c.updatedAt),
+    changefreq: "weekly",
+    priority: c.listing?.group === "popular" ? "0.9" : "0.7",
+  }));
+  // The hub lists the calculators, so it changed when the latest one did
+  const fixed: Url[] = [
+    { path: "/calculators", lastmod: newest(urls.map((u) => u.lastmod)), changefreq: "weekly", priority: "0.9" },
+    { path: "/calculators/love-calculator", changefreq: "monthly", priority: "0.8" },
+  ];
+  const seen = new Set<string>();
+  return [...fixed, ...urls].filter((u) => !seen.has(u.path) && seen.add(u.path));
 }
 
 // Each post is listed once, at its English address: /hi/blog/... shows the same WordPress text
@@ -70,17 +81,23 @@ async function blogs(): Promise<Url[]> {
   ];
 }
 
-const pages = (lastmod?: string): Url[] => [
-  // The home and hub pages list the calculators, so they changed when the latest calculator did
+const pages = (lastmod?: string, kundli: Url[] = []): Url[] => [
+  // The home page lists the calculators, so it changed when the latest calculator did
   { path: "/", lastmod, changefreq: "daily", priority: "1.0" },
-  { path: "/calculators", lastmod, changefreq: "weekly", priority: "0.9" },
-  { path: "/calculators/love-calculator", changefreq: "monthly", priority: "0.8" },
-  { path: "/lumi", changefreq: "monthly", priority: "0.6" },
+  ...kundli,
+  { path: LUMI_PATH, changefreq: "monthly", priority: "0.6" },
   // The /tools/* pages are retired (410 Gone), so they are not listed
 ];
 
+/** Home, Kundli matching and Lumi. If the calculators or Kundli matching cannot be read just now, the pages that do not
+ *  depend on them are still listed (the home page only loses its date). */
+async function pagesSection(): Promise<Url[]> {
+  const [calc, kundli] = await Promise.all([calculators().catch(() => [] as Url[]), kundliMatching().catch(() => [] as Url[])]);
+  return pages(newest([...calc, ...kundli].map((u) => u.lastmod)), kundli);
+}
+
 export function sectionUrls(section: Section): Promise<Url[]> | Url[] {
-  if (section === "pages") return calculators().then((urls) => pages(newest(urls.map((u) => u.lastmod))), () => pages());
+  if (section === "pages") return pagesSection();
   if (section === "blogs") return blogs();
   return calculators();
 }
