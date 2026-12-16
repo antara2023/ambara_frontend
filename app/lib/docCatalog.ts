@@ -36,7 +36,7 @@ export const DOC_CATEGORIES: CategoryDef[] = [
   },
   {
     key: "love",
-    title: { en: "Love & Compatibility", hi: "प्रेम और अनुकूलता" },
+    title: { en: "Love & Marriage", hi: "प्रेम और विवाह" },
     text: { en: "How two people match: by name, by birth details and by sign.", hi: "दो लोगों का मेल: नाम, जन्म विवरण और राशि से।" },
     color: "#BE185D",
     tint: "#FCE7F3",
@@ -51,6 +51,16 @@ export const DOC_CATEGORIES: CategoryDef[] = [
     ],
   },
   {
+    // No built-in entries on purpose: calculators are placed here from the admin (Hub category = Career & Jobs), and the
+    // heading shows up on the Calculators page as soon as one is. The backend accepts the same key (calculator.schemas.js).
+    key: "career",
+    title: { en: "Career & Jobs", hi: "करियर और नौकरी" },
+    text: { en: "When a job may come, which field suits you, and how your career is likely to grow.", hi: "नौकरी कब मिल सकती है, कौन सा क्षेत्र आपके अनुकूल है और करियर कैसे आगे बढ़ेगा।" },
+    color: "#15803D",
+    tint: "#DCFCE7",
+    entries: [],
+  },
+  {
     key: "zodiac",
     title: { en: "Zodiac Signs & Nakshatra", hi: "राशि और नक्षत्र" },
     text: { en: "Your Moon, Sun and rising signs and your birth star.", hi: "आपकी चंद्र, सूर्य और लग्न राशि तथा जन्म नक्षत्र।" },
@@ -61,19 +71,6 @@ export const DOC_CATEGORIES: CategoryDef[] = [
       { id: "ascendant-calculator", label: "Ascendant (Lagna / Rising Sign)", icon: "sunrise", match: ["ascendant-calculator", "lagna-ascendant-calculator", "lagna-calculator", "rising-sign-calculator"] },
       { id: "nakshatra-calculator", label: "Nakshatra Calculator", icon: "star", match: ["nakshatra-calculator"] },
       { id: "sun-sign-calculator", label: "Sun Sign Calculator", icon: "sun", match: ["sun-sign-calculator"] },
-    ],
-  },
-  {
-    key: "dosha",
-    title: { en: "Doshas & Remedies", hi: "दोष और उपाय" },
-    text: { en: "Check the doshas in your chart and the remedies that help.", hi: "अपनी कुंडली के दोष देखें और सहायक उपाय जानें।" },
-    color: "#C2410C",
-    tint: "#FFEDD5",
-    entries: [
-      { id: "manglik-calculator", label: "Manglik (Mangal Dosh)", icon: "flame", match: ["manglik-calculator", "mangalik-dosh-calculator"] },
-      { id: "sade-sati-calculator", label: "Sade Sati Calculator", icon: "clock", match: ["sade-sati-calculator"] },
-      { id: "kaal-sarp-dosh-calculator", label: "Kaal Sarp Dosh Calculator", icon: "shield-alert", match: ["kaal-sarp-dosh-calculator", "kaal-sarp-dosha"] },
-      { id: "gemstone-calculator", label: "Gemstone Calculator", icon: "gem", match: ["gemstone-calculator"] },
     ],
   },
   {
@@ -92,6 +89,19 @@ export const DOC_CATEGORIES: CategoryDef[] = [
     ],
   },
   {
+    key: "dosha",
+    title: { en: "Doshas & Remedies", hi: "दोष और उपाय" },
+    text: { en: "Check the doshas in your chart and the remedies that help.", hi: "अपनी कुंडली के दोष देखें और सहायक उपाय जानें।" },
+    color: "#C2410C",
+    tint: "#FFEDD5",
+    entries: [
+      { id: "manglik-calculator", label: "Manglik (Mangal Dosh)", icon: "flame", match: ["manglik-calculator", "mangalik-dosh-calculator"] },
+      { id: "sade-sati-calculator", label: "Sade Sati Calculator", icon: "clock", match: ["sade-sati-calculator"] },
+      { id: "kaal-sarp-dosh-calculator", label: "Kaal Sarp Dosh Calculator", icon: "shield-alert", match: ["kaal-sarp-dosh-calculator", "kaal-sarp-dosha"] },
+      { id: "gemstone-calculator", label: "Gemstone Calculator", icon: "gem", match: ["gemstone-calculator"] },
+    ],
+  },
+  {
     key: "panchang",
     title: { en: "Panchang & Timing", hi: "पंचांग और समय" },
     text: { en: "Tithi, dasha and the timing of things.", hi: "तिथि, दशा और समय की गणना।" },
@@ -102,16 +112,6 @@ export const DOC_CATEGORIES: CategoryDef[] = [
       { id: "tithi-calculator", label: "Tithi Calculator", icon: "moon-star", match: ["tithi-calculator"] },
       { id: "dasha-calculator", label: "Dasha Calculator", icon: "calendar-clock", match: ["dasha-calculator", "vimshottari-dasha-calculator"] },
     ],
-  },
-  {
-    // No built-in entries on purpose: calculators are placed here from the admin (Hub category = Career & Jobs), and the
-    // heading shows up on the Calculators page as soon as one is. The backend accepts the same key (calculator.schemas.js).
-    key: "career",
-    title: { en: "Career & Jobs", hi: "करियर और नौकरी" },
-    text: { en: "When a job may come, which field suits you, and how your career is likely to grow.", hi: "नौकरी कब मिल सकती है, कौन सा क्षेत्र आपके अनुकूल है और करियर कैसे आगे बढ़ेगा।" },
-    color: "#15803D",
-    tint: "#DCFCE7",
-    entries: [],
   },
 ];
 
