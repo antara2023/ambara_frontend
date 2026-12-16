@@ -9,6 +9,7 @@ import type { Lang, MatchDosha, MatchKoota, MatchPlanet, MatchResult } from "~/l
 import { withLang } from "~/lib/lang";
 import { LumiMark } from "~/components/lumi/LumiMark";
 import { ScoreRing } from "./ScoreRing";
+import { LUMI_PATH } from "~/lib/paths";
 
 const TEXT = {
   en: {
@@ -240,7 +241,7 @@ export function MatchResultView({ match, lang }: { match: MatchResult; lang: Lan
     lang === "hi"
       ? `मेरा कुंडली मिलान स्कोर ${num(score)}/36 है${names ? ` (${names})` : ""}।${weak.length ? ` कमज़ोर कूट: ${weak.map((k) => `${k.name} ${num(k.points)}/${k.max}`).join(", ")}।` : ""} इसका क्या अर्थ है और मुझे क्या ध्यान रखना चाहिए?`
       : `My Kundli matching score is ${num(score)}/36${names ? ` (${names})` : ""}.${weak.length ? ` Weak kootas: ${weak.map((k) => `${k.name} ${num(k.points)}/${k.max}`).join(", ")}.` : ""} What does this mean and what should I pay attention to?`;
-  const lumiTo = withLang(lang, `/lumi?q=${encodeURIComponent(ask)}`);
+  const lumiTo = withLang(lang, `${LUMI_PATH}?q=${encodeURIComponent(ask)}`);
 
   return (
     <div className="flex flex-col gap-6">

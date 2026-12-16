@@ -26,13 +26,14 @@ import { birthCleared, birthSaved } from "~/store/birthSlice";
 import { BirthFields, emptyBirth, validateBirth, type BirthErrors } from "~/components/form/BirthFields";
 import { LumiMark } from "~/components/lumi/LumiMark";
 import { LumiCards } from "~/components/lumi/LumiCards";
+import { LUMI_PATH } from "~/lib/paths";
 
 export const meta: Route.MetaFunction = ({ matches }) =>
   seo({
     env: envFromMatches(matches),
     lang: "en",
-    path: "/lumi",
-    alternatePath: { en: "/lumi", hi: undefined },
+    path: LUMI_PATH,
+    alternatePath: { en: LUMI_PATH, hi: undefined },
     title: "Lumi, your AI astrologer",
     description: "Ask Lumi about career, marriage, love, money or a baby name. Answers from your own Vedic and Western chart, in plain words.",
   });

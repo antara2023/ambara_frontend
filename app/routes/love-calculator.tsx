@@ -42,6 +42,7 @@ import { ResultButtons } from "~/components/result/ResultActions";
 import { Faqs } from "~/components/content/Faqs";
 import loveContent from "~/data/loveCalculatorContent.json";
 import { DatePicker } from "~/components/form/DatePicker";
+import { LUMI_PATH } from "~/lib/paths";
 
 /** This page keeps dates as YYYY-MM-DD; the calendar uses DD/MM/YYYY. Both directions just reverse the three parts. */
 const flipDate = (value: string, from: string, to: string) => value.split(from).reverse().join(to);
@@ -1019,7 +1020,7 @@ export default function LoveCalculatorRoute({ loaderData }: Route.ComponentProps
                   </p>
                 </div>
                 <Link
-                  to={withLang(lang, "/lumi")}
+                  to={withLang(lang, LUMI_PATH)}
                   className="btn-primary shrink-0 !rounded-xl !px-5 !py-2.5 text-xs font-semibold inline-flex items-center gap-2"
                 >
                   <MessageCircle size={15} />

@@ -1,5 +1,6 @@
 // Meta tags for every page: title, description, canonical + hreflang (EN/HI), Open Graph, robots, JSON-LD.
 // Until ALLOW_INDEXING=true, every page is "noindex" so the copied articles never compete with Vedaz in search.
+import { HINDI_ENABLED } from "./paths";
 import type { MetaDescriptor } from "react-router";
 import type { Faq, Lang, PublicEnv } from "./types";
 
@@ -82,7 +83,7 @@ export function seo({ env, lang, title, description, path, alternatePath, noinde
 
   const alt = alternatePath ?? { en: path, hi: path };
   if (alt.en) tags.push({ tagName: "link", rel: "alternate", hrefLang: "en", href: url("en", alt.en) });
-  if (alt.hi) tags.push({ tagName: "link", rel: "alternate", hrefLang: "hi", href: url("hi", alt.hi) });
+  if (HINDI_ENABLED && alt.hi) tags.push({ tagName: "link", rel: "alternate", hrefLang: "hi", href: url("hi", alt.hi) });
   if (alt.en) tags.push({ tagName: "link", rel: "alternate", hrefLang: "x-default", href: url("en", alt.en) });
 
   if (article) {

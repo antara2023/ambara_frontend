@@ -3,6 +3,7 @@
 // not have (chat, kundli matching, …) are shown as plain text. Other websites' links open in a new tab.
 import { kundliPage } from "./forms";
 import { withLang } from "./lang";
+import { LUMI_PATH } from "./paths";
 import type { CalculatorListItem, Lang } from "./types";
 
 export type LinkTarget = { kind: "internal"; to: string } | { kind: "external"; href: string } | { kind: "none" };
@@ -53,7 +54,7 @@ export function resolveLink(href: string | undefined, idx: SlugIndex): LinkTarge
   if (parts[0] === "kundli-matching") return { kind: "internal", to: withLang(lang, kundliPage(parts[1] ?? "kundli-matching")?.path ?? "/kundli-matching") + anchor };
   if (rest === "/blogs") return { kind: "internal", to: withLang(lang, "/blog") + anchor };
   if (parts[0] === "blog" && parts.length <= 2) return { kind: "internal", to: withLang(lang, rest) + anchor };
-  if (rest === "/lumi") return { kind: "internal", to: "/lumi" };
+  if (rest === "/lumi" || rest === LUMI_PATH) return { kind: "internal", to: LUMI_PATH };
 
   if (parts[0] === "calculators") {
     if (parts.length === 1) return { kind: "internal", to: withLang(lang, "/calculators") + anchor };

@@ -10,6 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, X } from "lucide-react";
 import { LUMI_TEASERS } from "~/lib/lumi";
 import { LumiMark } from "./LumiMark";
+import { LUMI_PATH } from "~/lib/paths";
 
 const HIDE_KEY = "ambara:lumi-bubble-hidden";
 const SHOW_AFTER_MS = 2200;
@@ -167,7 +168,7 @@ export function LumiLauncher() {
         transition={reduce ? { duration: 0.3 } : { opacity: { duration: 0.4 }, scale: { type: "spring", stiffness: 260, damping: 18 }, y: { duration: 3.2, repeat: Infinity, ease: "easeInOut" } }}
       >
         <Link
-          to="/lumi"
+          to={LUMI_PATH}
           aria-label="Chat with Lumi, Ambara’s AI astrologer"
           className="relative grid h-16 w-16 place-items-center rounded-full border-2 border-fg bg-[var(--p-card)] shadow-[4px_4px_0_var(--p-shadow)] transition-[transform,box-shadow] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_var(--p-shadow)]"
         >

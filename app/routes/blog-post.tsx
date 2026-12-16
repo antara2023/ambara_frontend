@@ -20,6 +20,7 @@ import { langFromRequest, useLang, withLang } from "~/lib/lang";
 import { envFromMatches, seo } from "~/lib/seo";
 import { useToast } from "~/components/ui/Toaster";
 import { Reveal } from "~/components/ui/Reveal";
+import { LUMI_PATH } from "~/lib/paths";
 
 export const headers: Route.HeadersFunction = () => ({
   "Cache-Control": "public, max-age=120, s-maxage=600, stale-while-revalidate=1200",
@@ -277,7 +278,7 @@ export default function BlogPostRoute({ loaderData }: Route.ComponentProps) {
               <ChevronRight size={14} />
             </Link>
             <Link
-              to={withLang(lang, "/lumi")}
+              to={withLang(lang, LUMI_PATH)}
               className="btn-secondary !rounded-xl !px-5 !py-2.5 text-xs font-semibold inline-flex items-center gap-2"
             >
               <MessageCircle size={14} />

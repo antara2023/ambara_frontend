@@ -10,6 +10,7 @@ import type { Lang } from "~/lib/types";
 import { LumiMark } from "~/components/lumi/LumiMark";
 import { Wordmark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
+import { LUMI_PATH } from "~/lib/paths";
 
 /** Pages can expose { alternate: { en, hi } } in their loader data when the other language has a different URL. */
 function useAlternatePaths(): Record<Lang, string | null> {
@@ -106,7 +107,7 @@ export function Header() {
     // { to: `${withLang(lang, "/calculators")}#sarkari`, label: t("navSarkari"), active: false },
   ];
   // Lumi (AI astrologer): on the home page it floats in the corner instead; hidden on its own page
-  const showLumi = section !== "/" && section !== "" && section !== "/lumi";
+  const showLumi = section !== "/" && section !== "" && section !== LUMI_PATH;
 
   return (
     <header
@@ -139,7 +140,7 @@ export function Header() {
         <div className="flex items-center gap-2">
           {showLumi && (
             <Link
-              to="/lumi"
+              to={LUMI_PATH}
               aria-label="Ask Lumi, Ambara’s AI astrologer"
               className="group flex items-center gap-2 rounded-full border-2 border-fg bg-[var(--p-card)] p-0.5 text-[0.9rem] font-extrabold transition-colors hover:bg-[#ffd66b] hover:text-[#17131f] sm:py-0.5 sm:pl-0.5 sm:pr-3.5 max-[339px]:hidden"
             >
@@ -179,7 +180,7 @@ export function Header() {
             <nav className="flex flex-col gap-1 px-4 pb-6 pt-2" aria-label="Mobile">
               {[
                 ...nav,
-                { to: "/lumi", label: "Ask Lumi (AI astrologer)" },
+                { to: LUMI_PATH, label: "Ask Lumi (AI astrologer)" },
                 // Life questions hidden for now. To restore: uncomment the lines below.
                 // ...TOOLS.slice(1).map((tool) => ({ to: withLang(lang, `/tools/${tool.slug}`), label: tool.title[lang] })),
               ].map((n, i) => (
