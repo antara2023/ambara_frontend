@@ -515,6 +515,65 @@ function body(type: string, d: Any) {
         </>
       );
     }
+    case "nameNumerology": {
+      if (!d.destinyNumber) {
+        return (
+          <Section title="Your name">
+            <p className="text-sm text-mist">The name numbers need the name in English letters. Please enter it in English to see your Destiny, Soul Urge and Personality numbers.</p>
+          </Section>
+        );
+      }
+      const card = (label: string, c: Any | null | undefined, hue: number): Tile | null =>
+        c ? { label, value: `${c.number}`, note: c.isMasterNumber ? `Master number · base ${c.base}` : c.karmicDebt ? `Karmic debt ${c.karmicDebt}` : `Compound ${c.compound}`, hue } : null;
+      const h = d.nameBirthHarmony;
+      const say = (r?: string) => (r === "friendly" ? "friendly" : r === "challenging" ? "challenging" : "neutral");
+      return (
+        <>
+          <Section title="Your name numbers">
+            <Tiles
+              tiles={tiles(
+                card("Destiny", d.destinyNumber, 260),
+                card("Soul Urge", d.soulUrgeNumber, 330),
+                card("Personality", d.personalityNumber, 200),
+                card("First name", d.firstNameNumber, 48),
+              )}
+            />
+          </Section>
+          <Section title="How each number is worked out">
+            <Items items={[d.destinyNumber?.calculation, d.soulUrgeNumber?.calculation, d.personalityNumber?.calculation, d.firstNameNumber?.calculation].filter(Boolean)} />
+            <p className="mt-2 text-sm text-mist">Using the {d.system} system, the one most used in India. Ruling planet of your Destiny number: {d.rulingPlanet}.</p>
+          </Section>
+          {h && (
+            <Section title="Your name and your birth date">
+              <Items
+                items={[
+                  `Destiny ${d.destinyNumber.number} with your birth number ${h.birthNumber}: ${say(h.destinyWithBirthNumber)}`,
+                  `Destiny ${d.destinyNumber.number} with your Life Path ${h.lifePathNumber}: ${say(h.destinyWithLifePath)}`,
+                ]}
+              />
+            </Section>
+          )}
+          <Section title="Missing and strong numbers">
+            <Items
+              items={[
+                d.missingNumbers?.length ? `Missing from your name: ${d.missingNumbers.join(", ")}` : "No number from 1 to 8 is missing from your name.",
+                ...(d.dominantNumbers?.length ? [`Strongest in your name: ${d.dominantNumbers.map((x: Any) => `${x.number} (${x.count} times)`).join(", ")}`] : []),
+              ]}
+            />
+          </Section>
+          {d.luckyDetails && (
+            <Section title="Lucky numbers, days and colours">
+              <Items items={[`Lucky numbers: ${d.luckyDetails.luckyNumbers.join(", ")}`, `Lucky days: ${d.luckyDetails.luckyDays.join(", ")}`, `Lucky colours: ${d.luckyDetails.luckyColours}`]} />
+            </Section>
+          )}
+          {d.spellingSuggestions?.length > 0 && (
+            <Section title="Spelling options to consider">
+              <Items items={d.spellingSuggestions.map((x: Any) => `${x.name} (${x.change}): Destiny ${x.destinyNumber}, ${x.harmonyWithBirthNumber} with your birth number`)} />
+            </Section>
+          )}
+        </>
+      );
+    }
     case "luckyNumber":
       return (
         <>
@@ -555,7 +614,7 @@ export function WesternPanel({ type, data }: { type: string; data: unknown }) {
     return null; // never break the reading because of a display problem
   }
   if (!content) return null;
-  const isChart = !["lifePath", "luckyNumber", "coreNumbers", "zodiacCompatibility", "sunSign", "vedicSign", "astrocartography"].includes(type);
+  const isChart = !["lifePath", "luckyNumber", "coreNumbers", "nameNumerology", "zodiacCompatibility", "sunSign", "vedicSign", "astrocartography"].includes(type);
   return (
     <div className="panel overflow-hidden">
       <div className="px-5 pt-5 sm:px-7">
