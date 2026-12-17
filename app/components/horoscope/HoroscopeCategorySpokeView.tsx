@@ -142,7 +142,7 @@ export function HoroscopeCategorySpokeView({
   return (
     <div className="pb-16">
       <section className="border-b border-fg/10 bg-gradient-to-b from-night/80 to-ink py-5 sm:py-7">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto max-w-[1440px] px-3 sm:px-4 lg:px-5">
           <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-haze sm:text-sm">
             <Link to="/" className="hover:text-star">Home</Link>
             <ChevronRight size={14} />
@@ -245,7 +245,7 @@ export function HoroscopeCategorySpokeView({
       </section>
 
       {/* Main 2-Column Content */}
-      <main className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
+      <main className="mx-auto mt-6 max-w-[1440px] px-3 sm:px-4 lg:px-5">
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left Column */}
           <div className="space-y-5 lg:col-span-8">
@@ -334,26 +334,6 @@ export function HoroscopeCategorySpokeView({
                   ))}
                 </div>
               )}
-            </section>
-
-            {/* Extras Card */}
-            <section className="panel p-5 sm:p-6">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-gold">
-                {skyPossessive} {meta.short.toUpperCase()} EXTRAS · {enSign.name.toUpperCase()}
-              </p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-fg/10 bg-ink/40 p-3.5">
-                  <p className="text-[0.65rem] font-bold uppercase tracking-wider text-haze">Lucky Colour</p>
-                  <p className="mt-1.5 flex items-center gap-2 text-sm font-bold text-star">
-                    {enSign.luckyColor && <span className="h-3 w-3 rounded-full border border-fg/30" style={{ backgroundColor: colorHex }} />}
-                    <span>{enSign.luckyColor || "—"}</span>
-                  </p>
-                </div>
-                <div className="rounded-xl border border-fg/10 bg-ink/40 p-3.5">
-                  <p className="text-[0.65rem] font-bold uppercase tracking-wider text-haze">Lucky Number</p>
-                  <p className="mt-1.5 text-sm font-bold text-gold">{enSign.luckyNumber || "—"}</p>
-                </div>
-              </div>
             </section>
           </div>
 

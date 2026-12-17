@@ -20,10 +20,34 @@ export const headers: Route.HeadersFunction = () => ({
   "Cache-Control": "no-cache",
 });
 
+const DEFAULT_KUNDLI_CONTENT = {
+  slug: KUNDLI_GEN_SLUG,
+  name: "Free Kundli",
+  formMode: "kundli" as const,
+  hero: {
+    h1: "Free Kundli",
+    subtitle: "Generate your complete Vedic Janam Kundli with D1, D9, KP system, Dashas, Yogas, and Dosha reports.",
+  },
+  seo: {
+    metaTitle: "Free Kundli — Online Janam Kundli & Vedic Birth Chart | Ambara",
+    metaDescription: "Generate your free online Vedic Janam Kundli with D1, D9 Navamsa, KP planets, Vimshottari Dasha, Yogas, and Mangal Dosha analysis.",
+  },
+  forms: [],
+  faqs: [],
+  contentMarkdown: "",
+  alternate: false,
+};
+
 export async function loader({ request }: Route.LoaderArgs) {
   const lang = langFromRequest(request);
-  const [content, matchingList] = await Promise.all([fetchCalculator(KUNDLI_GEN_SLUG, lang), fetchMatchingList(lang)]);
-  if (content.formMode !== "kundli") throw new Response("Not found", { status: 404 });
+  const [fetched, matchingList] = await Promise.all([
+    fetchCalculator(KUNDLI_GEN_SLUG, lang).catch((err) => {
+      if (err instanceof Response && err.status === 410) throw err;
+      return null;
+    }),
+    fetchMatchingList(lang).catch(() => []),
+  ]);
+  const content = fetched?.formMode === "kundli" ? fetched : DEFAULT_KUNDLI_CONTENT;
   return {
     lang,
     content,

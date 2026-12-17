@@ -111,5 +111,7 @@ export async function indexResponse() {
       const lastmod = newest((s.urls ?? []).map((u) => u.lastmod));
       return `  <sitemap><loc>${esc(`${site}/${s.name}.xml`)}</loc>${lastmod ? `<lastmod>${esc(lastmod)}</lastmod>` : ""}</sitemap>`;
     });
+  rows.push(`  <sitemap><loc>${esc(`${site}/horoscope.xml`)}</loc></sitemap>`);
+  rows.push(`  <sitemap><loc>${esc(`${site}/panchang.xml`)}</loc></sitemap>`);
   return xml(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</sitemapindex>`);
 }

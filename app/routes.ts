@@ -32,6 +32,22 @@ export default [
     // Horoscope (English only: /horoscope/*)
     route("horoscope/:type", "routes/horoscope-hub.tsx", { id: "en-horoscope-hub" }),
     route("horoscope/:type/:zodiac", "routes/horoscope-spoke.tsx", { id: "en-horoscope-spoke" }),
+    // Panchang (English only: /panchang/*)
+    route("panchang", "routes/panchang/overview.tsx", { id: "en-panchang" }),
+    route("panchang/today", "routes/panchang/today.tsx", { id: "en-panchang-today" }),
+    route("panchang/today/:city/:date", "routes/panchang/today.tsx", { id: "en-panchang-today-city-date" }),
+    route("panchang/rahu-kaal", "routes/panchang/rahu-kaal.tsx", { id: "en-panchang-rahu-kaal" }),
+    route("panchang/choghadiya", "routes/panchang/choghadiya.tsx", { id: "en-panchang-choghadiya" }),
+    route("panchang/hora", "routes/panchang/hora.tsx", { id: "en-panchang-hora" }),
+    route("panchang/abhijit-muhurat", "routes/panchang/abhijit-muhurat.tsx", { id: "en-panchang-abhijit-muhurat" }),
+    route("panchang/monthly", "routes/panchang/monthly.tsx", { id: "en-panchang-monthly" }),
+    route("panchang/monthly/:year/:month/:city", "routes/panchang/monthly.tsx", { id: "en-panchang-monthly-detail" }),
+    route("panchang/festivals", "routes/panchang/festivals.tsx", { id: "en-panchang-festivals" }),
+    route("panchang/festivals/:year", "routes/panchang/festivals.tsx", { id: "en-panchang-festivals-year" }),
+    route("panchang/panchang-today", "routes/panchang/panchang-today-legacy.tsx", { id: "en-panchang-today-legacy" }),
+    route("panchang/panchang-today/*", "routes/panchang/panchang-today-legacy.tsx", { id: "en-panchang-today-legacy-splat" }),
+    route("panchang/:city", "routes/panchang/gone-legacy.tsx", { id: "en-panchang-gone-city" }),
+    route("panchang/:city/:date", "routes/panchang/gone-legacy.tsx", { id: "en-panchang-gone-city-date" }),
     // Lumi chat (English only for now)
     route("lumi", "routes/lumi.tsx", { id: "en-lumi" }),
     // Website user sign-in (Google / Truecaller). Admin sign-in is /admin/login.
@@ -52,6 +68,7 @@ export default [
   // Sitemap index + one file per section (SECTIONS in lib/sitemap.server.ts)
   route("sitemap.xml", "routes/sitemap.ts"),
   route("horoscope.xml", "routes/horoscope-xml.ts"),
+  route("panchang.xml", "routes/panchang-xml.ts"),
   ...["pages", "calculators-en", "blogs"].map((s) => route(`${s}.xml`, "routes/sitemap-section.ts", { id: `sitemap-${s}` })),
   route("robots.txt", "routes/robots.ts"),
   route("*", "routes/not-found.tsx"),

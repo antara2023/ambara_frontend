@@ -74,7 +74,7 @@ export function HoroscopeTodayView({
     <div className="pb-16">
       {/* Hero Band */}
       <section className="border-b border-fg/10 bg-gradient-to-b from-night/80 to-ink py-8 sm:py-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1440px] px-3 sm:px-4 lg:px-5">
           <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-haze sm:text-sm">
             <Link to={withLang(lang, "/")} className="hover:text-star">
               {lang === "hi" ? "होम" : "Home"}
@@ -126,7 +126,7 @@ export function HoroscopeTodayView({
       </section>
 
       {/* Main Content + Sticky Sidebar */}
-      <section className="mx-auto mt-10 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="mx-auto mt-10 max-w-[1440px] px-3 sm:px-4 lg:px-5">
         <div className="grid gap-8 lg:grid-cols-12">
           {/* 12 Zodiac Cards Grid */}
           <div className="grid gap-5 sm:grid-cols-2 lg:col-span-8">
@@ -252,7 +252,7 @@ export function HoroscopeTodayView({
       </section>
 
       {/* Lower Bands */}
-      <section className="mx-auto mt-14 max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+      <section className="mx-auto mt-14 max-w-[1440px] space-y-8 px-3 sm:px-4 lg:px-5">
         {/* Panchang & Weekly Planetary Movements */}
         <div className="grid gap-6 md:grid-cols-2">
           <div className="panel p-6">

@@ -73,8 +73,8 @@ export function HomeHoroscopeSection({
   );
   const [period, setPeriod] = useState<string>("horoscope-today");
   const [sign, setSign] = useState<EnZodiac>("aries");
-  const [apiScores, setApiScores] = useState<Record<string, ScoreSet>>({});
-  const cacheRef = useRef<Map<string, ScoreSet>>(new Map());
+  const [apiPeriodItems, setApiPeriodItems] = useState<Record<string, any[]>>({});
+  const cacheRef = useRef<Map<string, any[]>>(new Map());
 
   const targetDate = useMemo(() => {
     const d = new Date();
@@ -86,44 +86,32 @@ export function HomeHoroscopeSection({
   const enMaster = useMemo(() => getEnglishDailyHoroscopeMaster(targetDate), [targetDate]);
   const hiMaster = useMemo(() => getDailyHoroscopeMaster(targetDate), [targetDate]);
 
-  const periodItems = periodItemsByType?.[period];
+  const periodKey = `${period}:${lang}`;
+  const periodItems = periodItemsByType?.[period] || apiPeriodItems[periodKey];
   const skySigns = period === "horoscope-today" ? todaySkyData?.signs : undefined;
   const useSky = hasDistinctScores(skySigns);
   const usePeriodItems = hasDistinctScores(periodItems);
 
   useEffect(() => {
-    if (useSky || usePeriodItems || !apiUrl) return;
-    const key = `${period}:${sign}:${lang}`;
-    if (cacheRef.current.has(key)) {
-      setApiScores((prev) => ({ ...prev, [key]: cacheRef.current.get(key)! }));
+    if (periodItemsByType?.[period]?.length || !apiUrl) return;
+    if (cacheRef.current.has(periodKey)) {
+      setApiPeriodItems((prev) => ({ ...prev, [periodKey]: cacheRef.current.get(periodKey)! }));
       return;
     }
-    const endpoint =
-      period === "horoscope-tomorrow"
-        ? `/api/v1/horoscope/tomorrow/${sign}?lang=${lang}`
-        : period === "weekly-horoscope"
-          ? `/api/v1/horoscope/weekly/${sign}?lang=${lang}`
-          : `/api/v1/horoscope/daily-moon/${sign}?lang=${lang}`;
-
+    const endpoint = `/api/v1/horoscope?type=${encodeURIComponent(period)}&lang=${encodeURIComponent(lang)}`;
     const ctrl = new AbortController();
     fetch(`${apiUrl.replace(/\/+$/, "")}${endpoint}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((body) => {
-        const s = body?.data?.scores;
-        if (s && typeof s.love === "number") {
-          const scoreSet: ScoreSet = {
-            love: s.love,
-            career: s.career ?? 75,
-            health: s.health ?? 75,
-            money: s.money ?? 75,
-          };
-          cacheRef.current.set(key, scoreSet);
-          setApiScores((prev) => ({ ...prev, [key]: scoreSet }));
+        const items = Array.isArray(body?.data) ? body.data : [];
+        if (items.length > 0) {
+          cacheRef.current.set(periodKey, items);
+          setApiPeriodItems((prev) => ({ ...prev, [periodKey]: items }));
         }
       })
       .catch(() => {});
     return () => ctrl.abort();
-  }, [period, sign, lang, useSky, usePeriodItems, apiUrl]);
+  }, [period, lang, periodKey, periodItemsByType, apiUrl]);
 
   const signMeta = ENGLISH_SIGN_METAS.find((m) => m.slug === sign) || ENGLISH_SIGN_METAS[0];
   const enSignData = enMaster.signs.find((s) => s.slug === sign) || enMaster.signs[0];
@@ -133,23 +121,29 @@ export function HomeHoroscopeSection({
   const periodMatch = periodItems?.find((s: any) => s.zodiac === sign);
 
   const scores: ScoreSet = useMemo(() => {
+    if (periodMatch?.scores && typeof periodMatch.scores.love === "number") return periodMatch.scores;
     if (useSky && skyMatch?.scores) return skyMatch.scores;
-    if (usePeriodItems && periodMatch?.scores) return periodMatch.scores;
-    const cached = apiScores[`${period}:${sign}:${lang}`];
-    if (cached) return cached;
     return lang === "hi" ? hiSignData.scores : enSignData.scores;
-  }, [useSky, skyMatch, usePeriodItems, periodMatch, apiScores, period, sign, lang, hiSignData, enSignData]);
+  }, [periodMatch, useSky, skyMatch, lang, hiSignData, enSignData]);
 
   const insight = useMemo(() => {
     if (lang === "hi") {
-      const apiText = periodMatch?.sections?.overview?.hi || skyMatch?.reading?.hi;
+      const apiText = periodMatch?.sections?.overview?.hi || periodMatch?.para || skyMatch?.reading?.hi;
       return hasDevanagari(apiText) ? apiText : hiSignData.overview;
     }
-    return periodMatch?.sections?.overview?.en || periodMatch?.para || skyMatch?.reading?.en || enSignData.overview;
+    return periodMatch?.sections?.overview?.en || periodMatch?.para || skyMatch?.reading?.en || enSignData.overview || "";
   }, [lang, periodMatch, skyMatch, hiSignData, enSignData]);
 
-  const luckyNumber = periodMatch?.lucky_number || skyMatch?.luckyNumber || (lang === "hi" ? hiSignData.luckyNumber : enSignData.luckyNumber);
-  const luckyColor = periodMatch?.lucky_color || skyMatch?.luckyColor || (lang === "hi" ? hiSignData.luckyColor : enSignData.luckyColor);
+  const luckyNumber =
+    periodMatch?.lucky_number ||
+    skyMatch?.luckyNumber ||
+    (lang === "hi" ? hiSignData.luckyNumber : enSignData.luckyNumber) ||
+    "7";
+  const luckyColor =
+    periodMatch?.lucky_color ||
+    skyMatch?.luckyColor ||
+    (lang === "hi" ? hiSignData.luckyColor : enSignData.luckyColor) ||
+    "Gold";
   const colorHex = resolveColorHex(luckyColor, signMeta.defaultColorHex);
   const periodLabel = PERIOD_LABELS[period]?.[lang === "hi" ? "shortHi" : "shortEn"] || "Today";
 
@@ -167,7 +161,7 @@ export function HomeHoroscopeSection({
         <div
           role="tablist"
           aria-label="Horoscope period"
-          className="panel flex items-center flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-w-full rounded-full p-1 gap-1"
+          className="panel flex shrink-0 items-center flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-w-full rounded-full p-1 gap-0.5"
         >
           {periods.map((p) => {
             const active = p === period;
@@ -179,7 +173,7 @@ export function HomeHoroscopeSection({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setPeriod(p)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition ${
                   active ? "bg-gold text-on-gold shadow-sm" : "text-mist hover:text-star"
                 }`}
               >

@@ -5,28 +5,65 @@ import { formatDob, formatTob } from "~/lib/birth";
 import { useT } from "~/lib/i18n";
 import type { KundliResult, KundliSection, Lang } from "~/lib/types";
 
+import { ResultButtons } from "~/components/result/ResultActions";
+
 type T = ReturnType<typeof useT>;
 type Obj = Record<string, unknown>;
 
 const TABS = ["kTabBasic", "kTabKundli", "kTabKP", "kTabCharts", "kTabReports"] as const;
 
-export function KundliReport({ data, lang }: { data: KundliResult; lang: Lang }) {
+export function KundliReport({
+  data,
+  lang,
+  editTo,
+  title,
+}: {
+  data: KundliResult;
+  lang: Lang;
+  editTo?: string;
+  title?: string;
+}) {
   const t = useT();
   const [tab, setTab] = useState<(typeof TABS)[number]>("kTabBasic");
   const s = data.sections;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex gap-1 overflow-x-auto border-b border-fg/[0.08] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
-        {TABS.map((k) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`relative whitespace-nowrap px-4 py-3 text-sm font-semibold sm:px-6 sm:text-base ${tab === k ? "text-star" : "text-haze hover:text-mist"}`}>
-            {t(k)}
-            {tab === k && <motion.span layoutId="kundli-tab" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-gold" />}
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      {/* Left Sidebar: Vertical Tabs + Edit / Share / WhatsApp */}
+      <aside className="flex shrink-0 flex-col gap-4 lg:sticky lg:top-24 lg:w-60">
+        <div
+          className="panel flex flex-row gap-1.5 overflow-x-auto p-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-col"
+          role="tablist"
+        >
+          {TABS.map((k) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2.5 text-left text-sm font-bold transition ${
+                tab === k
+                  ? "border-2 border-fg bg-gold text-on-gold shadow-sm"
+                  : "text-mist hover:bg-fg/5 hover:text-star"
+              }`}
+            >
+              {t(k)}
+            </button>
+          ))}
+        </div>
 
-      <div role="tabpanel" className="flex flex-col gap-6">
+        {editTo && (
+          <div className="panel p-4">
+            <ResultButtons
+              editTo={editTo}
+              title={title || "Kundli"}
+              className="flex flex-col gap-2.5"
+            />
+          </div>
+        )}
+      </aside>
+
+      <div role="tabpanel" className="flex min-w-0 flex-1 flex-col gap-6">
         {tab === "kTabBasic" && (
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <Panel title={t("kBirthDetails")}>

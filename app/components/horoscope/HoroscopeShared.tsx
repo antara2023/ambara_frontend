@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useMatches } from "react-router";
 import { Calendar, Compass, MapPin, ShieldCheck, Sparkles, Sun, Sunset } from "lucide-react";
+import { getDailyPanchang, getPlaceCoordinates } from "~/apis/Panchang";
+import { formatDdMmYyyy } from "~/utils/panchangShared";
+import { calculateAbhijitMuhurat, calculateRahuKaal } from "~/utils/muhuratCalculators";
 import {
   EN_TO_HI_PERIOD,
   EN_TO_HI_ZODIAC,
@@ -111,10 +114,34 @@ export function TopicNavPills({ currentType, lang }: { currentType: string; lang
 
 export function HoroscopeByline({ dateDisplay, lang }: { dateDisplay: string; lang: Lang }) {
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-mist">
-      <span className="inline-flex items-center gap-1.5">
-        <Calendar size={13} className="text-haze" />
-        <span>{lang === "hi" ? `अद्यतन: ${dateDisplay}` : `Last reviewed ${dateDisplay}`}</span>
+    <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs text-mist">
+      <img
+        src="/images/amritesh-bhaskar.jpg"
+        alt="Amritesh Kumar Bhaskar"
+        width={28}
+        height={28}
+        className="h-7 w-7 rounded-full border border-fg/20 object-cover"
+      />
+      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span>{lang === "hi" ? "समीक्षित:" : "Reviewed by"}</span>
+        <strong className="font-bold text-star">Amritesh Kumar Bhaskar</strong>
+        <a
+          href="https://www.linkedin.com/in/amritesh-kumar-bhaskar-8174286b/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Amritesh Kumar Bhaskar on LinkedIn"
+          className="inline-flex h-4 w-4 items-center justify-center rounded-[3px] bg-[#0A66C2] text-[10px] font-extrabold leading-none text-white transition hover:opacity-85"
+        >
+          in
+        </a>
+        <span>, Vedic Astrologer</span>
+        <span aria-hidden="true">·</span>
+        <span>
+          {lang === "hi" ? "लेखक:" : "Written by"}{" "}
+          <strong className="font-bold text-star">Ambara Team</strong>
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{lang === "hi" ? `अंतिम समीक्षा ${dateDisplay}` : `Last reviewed ${dateDisplay}`}</span>
       </span>
     </div>
   );
@@ -239,7 +266,59 @@ export function TodaysSkyMenu({
   currentType: string;
   lang: Lang;
 }) {
+  const matches = useMatches();
+  const rootData = matches.find((m) => m.id === "root")?.data as { env?: { apiUrl?: string } } | undefined;
+  const apiUrl = rootData?.env?.apiUrl || "";
   const timings = getCityTimings(cityKey, date);
+  const [livePanchang, setLivePanchang] = useState<any>(null);
+
+  useEffect(() => {
+    if (!apiUrl) return;
+    let active = true;
+    const cityObj = CITIES.find((c) => c.key === cityKey);
+    const cityName = cityObj?.label || cityKey;
+    const dateStr = formatDdMmYyyy(date);
+    getPlaceCoordinates(cityName, apiUrl)
+      .then((coords) =>
+        getDailyPanchang(
+          {
+            date: dateStr,
+            lat: coords?.lat ?? 28.6139,
+            lon: coords?.lon ?? 77.209,
+            tz: coords?.tz ?? 5.5,
+            lang,
+          },
+          apiUrl,
+        ),
+      )
+      .then((data) => {
+        if (active && data) setLivePanchang(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [cityKey, date, lang, apiUrl]);
+
+  const adv = livePanchang?.advanced_details || {};
+  const liveSunrise = adv?.sun_rise || timings.sunrise;
+  const liveSunset = adv?.sun_set || timings.sunset;
+  const muhuratCalc = calculateAbhijitMuhurat(liveSunrise, liveSunset);
+  const rahuCalc = calculateRahuKaal(liveSunrise, liveSunset, date.getDay());
+
+  const displaySunrise = liveSunrise;
+  const displaySunset = liveSunset;
+  const displayMoonSign = livePanchang?.rasi?.name || moonSign;
+  const displayNakshatra = livePanchang?.nakshatra?.name || nakshatra;
+  const displayTithi = livePanchang?.tithi?.name
+    ? `${livePanchang.tithi.type ? `${livePanchang.tithi.type} ` : ""}${livePanchang.tithi.name}`
+    : tithi;
+  const displayRahuKaal = livePanchang?.rahukaal || rahuCalc.range || timings.rahuKaal;
+  const displayAbhijit =
+    adv?.abhijit_muhurta?.start && adv?.abhijit_muhurta?.end
+      ? `${adv.abhijit_muhurta.start} – ${adv.abhijit_muhurta.end}`
+      : muhuratCalc.range || timings.abhijit;
+  const displayVijay = muhuratCalc.vijayRange || timings.vijayMuhurat;
 
   return (
     <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
@@ -271,35 +350,35 @@ export function TodaysSkyMenu({
         <dl className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
           <div className="rounded-xl border border-fg/10 bg-ink/40 p-2.5">
             <dt className="flex items-center gap-1 text-haze"><Sun size={12} className="text-gold" /> {lang === "hi" ? "सूर्योदय" : "Sunrise"}</dt>
-            <dd className="mt-0.5 font-bold text-star">{timings.sunrise}</dd>
+            <dd className="mt-0.5 font-bold text-star">{displaySunrise}</dd>
           </div>
           <div className="rounded-xl border border-fg/10 bg-ink/40 p-2.5">
             <dt className="flex items-center gap-1 text-haze"><Sunset size={12} className="text-ember" /> {lang === "hi" ? "सूर्यास्त" : "Sunset"}</dt>
-            <dd className="mt-0.5 font-bold text-star">{timings.sunset}</dd>
+            <dd className="mt-0.5 font-bold text-star">{displaySunset}</dd>
           </div>
           <div className="rounded-xl border border-fg/10 bg-ink/40 p-2.5">
             <dt className="text-haze">{lang === "hi" ? "चंद्र राशि" : "Moon Sign"}</dt>
-            <dd className="mt-0.5 font-bold text-gold">{moonSign}</dd>
+            <dd className="mt-0.5 font-bold text-gold">{displayMoonSign}</dd>
           </div>
           <div className="rounded-xl border border-fg/10 bg-ink/40 p-2.5">
             <dt className="text-haze">{lang === "hi" ? "नक्षत्र" : "Nakshatra"}</dt>
-            <dd className="mt-0.5 font-bold text-star">{nakshatra}</dd>
+            <dd className="mt-0.5 font-bold text-star">{displayNakshatra}</dd>
           </div>
           <div className="rounded-xl border border-fg/10 bg-ink/40 p-2.5">
             <dt className="text-haze">{lang === "hi" ? "तिथि" : "Tithi"}</dt>
-            <dd className="mt-0.5 font-bold text-star">{tithi}</dd>
+            <dd className="mt-0.5 font-bold text-star">{displayTithi}</dd>
           </div>
           <div className="rounded-xl border border-fg/10 bg-ink/40 p-2.5">
             <dt className="text-haze">{lang === "hi" ? "राहु काल" : "Rahu Kaal"}</dt>
-            <dd className="mt-0.5 font-bold text-rose">{timings.rahuKaal}</dd>
+            <dd className="mt-0.5 font-bold text-rose">{displayRahuKaal}</dd>
           </div>
           <div className="rounded-xl border border-fg/10 bg-ink/40 p-2.5">
             <dt className="text-haze">{lang === "hi" ? "अभिजीत मुहूर्त" : "Abhijit Muhurat"}</dt>
-            <dd className="mt-0.5 font-bold text-lagoon">{timings.abhijit}</dd>
+            <dd className="mt-0.5 font-bold text-lagoon">{displayAbhijit}</dd>
           </div>
           <div className="rounded-xl border border-fg/10 bg-ink/40 p-2.5">
             <dt className="text-haze">{lang === "hi" ? "विजय मुहूर्त" : "Vijay Muhurat"}</dt>
-            <dd className="mt-0.5 font-bold text-lagoon">{timings.vijayMuhurat}</dd>
+            <dd className="mt-0.5 font-bold text-lagoon">{displayVijay}</dd>
           </div>
         </dl>
       </div>

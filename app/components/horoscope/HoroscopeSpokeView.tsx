@@ -193,7 +193,7 @@ export function HoroscopeSpokeView({
     <div className="pb-16">
       {/* TopInfoSection */}
       <section className="border-b border-fg/10 bg-gradient-to-b from-night/80 to-ink py-5 sm:py-6">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <div className="mx-auto max-w-[1440px] px-3 sm:px-4 lg:px-5">
           <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-haze sm:text-sm">
             <Link to={withLang(lang, "/")} className="hover:text-star">{lang === "hi" ? "होम" : "Home"}</Link>
             <ChevronRight size={14} />
@@ -244,7 +244,7 @@ export function HoroscopeSpokeView({
       </section>
 
       {/* ContentDetail */}
-      <main className="mx-auto mt-5 max-w-5xl space-y-5 px-4 sm:px-6">
+      <main className="mx-auto mt-5 max-w-[1440px] space-y-5 px-3 sm:px-4 lg:px-5">
         {/* Overview card */}
         <section className={`panel p-6 sm:p-8 ${isWeekly ? "border-gold/40" : ""}`}>
           <h2 className="font-display text-2xl font-semibold text-star">

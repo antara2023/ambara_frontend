@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useMatches, useRouteLoaderData } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { Languages, LogIn, Menu, X } from "lucide-react";
+import { ChevronDown, Languages, LogIn, Menu, X } from "lucide-react";
 import { useAppSelector } from "~/store";
 import { stripLang, useLang, withLang } from "~/lib/lang";
 import { useT } from "~/lib/i18n";
@@ -93,18 +93,60 @@ export function Header() {
 
   // Which section the visitor is in (the Sarkari item is a jump link, never "current")
   const section = stripLang(pathname);
+  const [openMenu, setOpenMenu] = useState<"horoscope" | "services" | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleOpenMenu = (menu: "horoscope" | "services") => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setOpenMenu(menu);
+  };
+
+  const handleScheduleClose = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => setOpenMenu(null), 150);
+  };
+
+  useEffect(() => {
+    setOpenMenu(null);
+  }, [pathname]);
+
+  const horoscopeItems = [
+    { to: "/horoscope/horoscope-today", label: "Today's Horoscope" },
+    { to: "/horoscope/horoscope-tomorrow", label: "Tomorrow's Horoscope" },
+    { to: "/horoscope/horoscope-yesterday", label: "Yesterday's Horoscope" },
+    { to: "/horoscope/weekly-horoscope", label: "Weekly Horoscope" },
+    { to: "/horoscope/monthly-horoscope", label: "Monthly Horoscope" },
+    { to: "/horoscope/horoscope-2026", label: "Horoscope 2026" },
+    { to: "/horoscope/horoscope-2027", label: "Horoscope 2027" },
+  ];
+
+  const freeServiceItems = [
+    { to: withLang(lang, "/kundli"), label: "Kundli" },
+    { to: withLang(lang, "/kundli-matching"), label: "Kundli Matching" },
+    { to: withLang(lang, "/calculators"), label: t("navCalculators") },
+  ];
+
+  const homeActive = section === "/" || section === "";
+  const horoscopeActive = section.startsWith("/horoscope");
+  const panchangActive = section === "/panchang" || section.startsWith("/panchang/");
+  const servicesActive =
+    section === "/kundli" ||
+    section.startsWith("/kundli/") ||
+    section.startsWith("/kundli-matching") ||
+    section === "/calculators" ||
+    section.startsWith("/calculators/");
+
   const nav = [
-    { to: withLang(lang, "/"), label: t("navHome"), active: section === "/" || section === "" },
-    { to: "/horoscope/horoscope-today", label: t("navHoroscope"), active: section.startsWith("/horoscope") },
-    ...(kundliLive ? [{ to: withLang(lang, "/kundli"), label: t("navFreeKundli"), active: section === "/kundli" || section.startsWith("/kundli/") }] : []),
-    { to: withLang(lang, "/kundli-matching"), label: t("navKundli"), active: section.startsWith("/kundli-matching") },
-    { to: withLang(lang, "/calculators"), label: t("navCalculators"), active: section === "/calculators" || section.startsWith("/calculators/") },
-    // Life questions hidden for now. To restore: uncomment the next line.
-    // { to: withLang(lang, `/tools/${TOOLS[0].slug}`), label: t("navTools"), active: section.startsWith("/tools/") },
-    // Blogs hidden for now. To restore: uncomment the next line (and the Blogs column in Footer.tsx).
-    // { to: withLang(lang, "/blog"), label: t("navBlog"), active: section === "/blog" || section.startsWith("/blog/") },
-    // Sarkari Naukri nav item hidden for now. To restore: uncomment the next line.
-    // { to: `${withLang(lang, "/calculators")}#sarkari`, label: t("navSarkari"), active: false },
+    { to: withLang(lang, "/"), label: t("navHome"), active: homeActive },
+    ...horoscopeItems.slice(0, 1).map((i) => ({ ...i, label: t("navHoroscope"), active: horoscopeActive })),
+    { to: "/panchang", label: "Panchang", active: panchangActive },
+    ...freeServiceItems.map((i) => ({
+      ...i,
+      active: section === stripLang(i.to) || section.startsWith(`${stripLang(i.to)}/`),
+    })),
   ];
   // Lumi (AI astrologer): on the home page it floats in the corner instead; hidden on its own page
   const showLumi = section !== "/" && section !== "" && section !== "/lumi";
@@ -124,17 +166,91 @@ export function Header() {
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          {nav.map((n) => (
-            <Link
-              key={n.label}
-              to={n.to}
-              aria-current={n.active ? "page" : undefined}
-              className={`relative rounded-full px-4 py-2 text-[0.95rem] font-bold transition-colors ${n.active ? "text-on-gold" : "text-star hover:bg-fg/[0.08]"}`}
+          <Link
+            to={withLang(lang, "/")}
+            aria-current={homeActive ? "page" : undefined}
+            className={`relative rounded-full px-4 py-2 text-[0.95rem] font-bold transition-colors ${homeActive ? "text-on-gold" : "text-star hover:bg-fg/[0.08]"}`}
+          >
+            {homeActive && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full border-2 border-fg bg-gold" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+            {t("navHome")}
+          </Link>
+
+          {/* Horoscope Dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => handleOpenMenu("horoscope")}
+            onMouseLeave={handleScheduleClose}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenMenu((m) => (m === "horoscope" ? null : "horoscope"))}
+              aria-expanded={openMenu === "horoscope"}
+              className={`relative inline-flex items-center gap-1 rounded-full px-4 py-2 text-[0.95rem] font-bold transition-colors ${horoscopeActive ? "text-on-gold" : "text-star hover:bg-fg/[0.08]"}`}
             >
-              {n.active && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full border-2 border-fg bg-gold" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
-              {n.label}
-            </Link>
-          ))}
+              {horoscopeActive && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full border-2 border-fg bg-gold" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+              <span>{t("navHoroscope")}</span>
+              <ChevronDown size={15} className={`transition-transform ${openMenu === "horoscope" ? "rotate-180" : ""}`} />
+            </button>
+            {openMenu === "horoscope" && (
+              <div className="absolute left-0 top-full z-50 pt-2">
+                <div className="panel w-52 p-2 shadow-xl">
+                  {horoscopeItems.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setOpenMenu(null)}
+                      className="block rounded-xl px-3 py-2 text-sm font-semibold text-star transition hover:bg-gold/15 hover:text-gold"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Free Services Dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => handleOpenMenu("services")}
+            onMouseLeave={handleScheduleClose}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenMenu((m) => (m === "services" ? null : "services"))}
+              aria-expanded={openMenu === "services"}
+              className={`relative inline-flex items-center gap-1 rounded-full px-4 py-2 text-[0.95rem] font-bold transition-colors ${servicesActive ? "text-on-gold" : "text-star hover:bg-fg/[0.08]"}`}
+            >
+              {servicesActive && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full border-2 border-fg bg-gold" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+              <span>Free Services</span>
+              <ChevronDown size={15} className={`transition-transform ${openMenu === "services" ? "rotate-180" : ""}`} />
+            </button>
+            {openMenu === "services" && (
+              <div className="absolute left-0 top-full z-50 pt-2">
+                <div className="panel w-52 p-2 shadow-xl">
+                  {freeServiceItems.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setOpenMenu(null)}
+                      className="block rounded-xl px-3 py-2 text-sm font-semibold text-star transition hover:bg-gold/15 hover:text-gold"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <Link
+            to="/panchang"
+            aria-current={panchangActive ? "page" : undefined}
+            className={`relative rounded-full px-4 py-2 text-[0.95rem] font-bold transition-colors ${panchangActive ? "text-on-gold" : "text-star hover:bg-fg/[0.08]"}`}
+          >
+            {panchangActive && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full border-2 border-fg bg-gold" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+            Panchang
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2">

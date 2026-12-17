@@ -10,19 +10,21 @@ import { langFromRequest, withLang } from "~/lib/lang";
 import { envFromMatches, seo } from "~/lib/seo";
 import { errorMessage, useKundliQuery } from "~/store/api";
 import { LoadingOrbit, OrbitSystem } from "~/components/result/LoadingOrbit";
-import { ResultButtons } from "~/components/result/ResultActions";
 import { KundliReport } from "~/components/kundli/KundliReport";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const lang = langFromRequest(request);
-  const content = await fetchCalculator(KUNDLI_GEN_SLUG, lang);
-  if (content.formMode !== "kundli") throw new Response("Not found", { status: 404 });
+  const content = await fetchCalculator(KUNDLI_GEN_SLUG, lang).catch((err) => {
+    if (err instanceof Response && err.status === 410) throw err;
+    return null;
+  });
+  const title = content?.formMode === "kundli" ? content.hero?.h1 || content.name : "Free Kundli";
   const search = new URL(request.url).search;
   const self = `${KUNDLI_GEN_PATH}/result${search}`;
   return {
     lang,
-    title: content.hero?.h1 || content.name,
-    alternate: { en: lang === "en" || content.alternate ? self : null, hi: lang === "hi" || content.alternate ? self : null },
+    title,
+    alternate: { en: lang === "en" || content?.alternate ? self : null, hi: lang === "hi" || content?.alternate ? self : null },
   };
 }
 
@@ -56,7 +58,6 @@ export default function KundliResultPage({ loaderData }: Route.ComponentProps) {
           <ArrowLeft size={22} />
         </Link>
         <h1 className="col-start-2 row-start-1 text-balance text-center font-display text-3xl font-semibold tracking-tight text-star sm:text-4xl">{title}</h1>
-        {ready && <ResultButtons editTo={formPath} title={title} className="col-span-3 row-start-2 mt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3" />}
       </div>
 
       <div className="mt-6 sm:mt-8">
@@ -81,7 +82,7 @@ export default function KundliResultPage({ loaderData }: Route.ComponentProps) {
           <LoadingOrbit steps={["loading1", "loading2", "loading3"]} />
         ) : (
           <>
-            <KundliReport data={data} lang={lang} />
+            <KundliReport data={data} lang={lang} editTo={formPath} title={title} />
             <p className="px-1 pt-6 text-xs leading-relaxed text-haze">{t("disclaimer")}</p>
           </>
         )}
