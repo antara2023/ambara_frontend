@@ -27,8 +27,10 @@ export default [
     ...localized("tools/:tool", "routes/tool.tsx", "tool"),
     ...localized("blog", "routes/blog.tsx", "blog"),
     ...localized("blog/page/:page", "routes/blog.tsx", "blog-page"),
+    ...localized("blog/category/:categorySlug", "routes/blog.tsx", "blog-category"),
+    ...localized("blog/category/:categorySlug/page/:page", "routes/blog.tsx", "blog-category-page"),
     ...localized("blogs", "routes/blogs-redirect.tsx", "blogs-redirect"),
-    ...localized("blog/:slug", "routes/blog-post.tsx", "blog-post"),
+    route("blog/*", "routes/cms-catchall.tsx", { id: "en-blog-cms" }),
     // Horoscope (English only: /horoscope/*)
     route("horoscope/:type", "routes/horoscope-hub.tsx", { id: "en-horoscope-hub" }),
     route("horoscope/:type/:zodiac", "routes/horoscope-spoke.tsx", { id: "en-horoscope-spoke" }),
@@ -52,6 +54,8 @@ export default [
     route("lumi", "routes/lumi.tsx", { id: "en-lumi" }),
     // Website user sign-in (Google / Truecaller). Admin sign-in is /admin/login.
     route("login", "routes/login.tsx", { id: "en-login" }),
+    // Public Astro Categories & Astro Content catch-all CMS route
+    route("*", "routes/cms-catchall.tsx"),
   ]),
 
   route("admin/login", "routes/admin/login.tsx"),
@@ -63,6 +67,9 @@ export default [
     route("admin/kundli-matching/:page", "routes/admin/edit.tsx", { id: "admin-kundli-page" }),
     route("admin/calculators/new", "routes/admin/edit.tsx", { id: "admin-new" }),
     route("admin/calculators/:calculatorId", "routes/admin/edit.tsx", { id: "admin-edit" }),
+    route("admin/astro-categories", "routes/admin/astro-categories.tsx"),
+    route("admin/astro-content", "routes/admin/astro-content.tsx"),
+    route("admin/astro-content/edit/*", "routes/admin/astro-content-edit.tsx"),
   ]),
 
   // Sitemap index + one file per section (SECTIONS in lib/sitemap.server.ts)
@@ -71,5 +78,4 @@ export default [
   route("panchang.xml", "routes/panchang-xml.ts"),
   ...["pages", "calculators-en", "blogs"].map((s) => route(`${s}.xml`, "routes/sitemap-section.ts", { id: `sitemap-${s}` })),
   route("robots.txt", "routes/robots.ts"),
-  route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;

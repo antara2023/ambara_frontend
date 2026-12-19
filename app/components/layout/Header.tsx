@@ -132,6 +132,7 @@ export function Header() {
   const homeActive = section === "/" || section === "";
   const horoscopeActive = section.startsWith("/horoscope");
   const panchangActive = section === "/panchang" || section.startsWith("/panchang/");
+  const blogsActive = section === "/blog" || section.startsWith("/blog/");
   const servicesActive =
     section === "/kundli" ||
     section.startsWith("/kundli/") ||
@@ -142,11 +143,13 @@ export function Header() {
   const nav = [
     { to: withLang(lang, "/"), label: t("navHome"), active: homeActive },
     ...horoscopeItems.slice(0, 1).map((i) => ({ ...i, label: t("navHoroscope"), active: horoscopeActive })),
-    { to: "/panchang", label: "Panchang", active: panchangActive },
     ...freeServiceItems.map((i) => ({
       ...i,
       active: section === stripLang(i.to) || section.startsWith(`${stripLang(i.to)}/`),
     })),
+    { to: "/panchang", label: "Panchang", active: panchangActive },
+    // Blog hidden from navbar for now. To restore: uncomment the next line (and the desktop Link below).
+    // { to: "/blog", label: "Blog", active: blogsActive },
   ];
   // Lumi (AI astrologer): on the home page it floats in the corner instead; hidden on its own page
   const showLumi = section !== "/" && section !== "" && section !== "/lumi";
@@ -251,6 +254,17 @@ export function Header() {
             {panchangActive && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full border-2 border-fg bg-gold" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
             Panchang
           </Link>
+
+          {/* Blog hidden from navbar for now. To restore: uncomment the Link block below.
+          <Link
+            to="/blog"
+            aria-current={blogsActive ? "page" : undefined}
+            className={`relative rounded-full px-4 py-2 text-[0.95rem] font-bold transition-colors ${blogsActive ? "text-on-gold" : "text-star hover:bg-fg/[0.08]"}`}
+          >
+            {blogsActive && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full border-2 border-fg bg-gold" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+            Blog
+          </Link>
+          */}
         </nav>
 
         <div className="flex items-center gap-2">

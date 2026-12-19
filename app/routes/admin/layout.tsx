@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { Calculator, ChevronDown, ExternalLink, HeartHandshake, LogOut } from "lucide-react";
+import { Calculator, ChevronDown, ExternalLink, FileText, FolderTree, HeartHandshake, LogOut } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "~/store";
 import { loggedOut } from "~/store/authSlice";
 import { LogoMark } from "~/components/layout/Logo";
@@ -106,6 +106,29 @@ export default function AdminLayout() {
                 })}
               </div>
             )}
+          </div>
+
+          <div className="mt-2 space-y-1 border-t border-fg/10 pt-2">
+            <NavLink
+              to="/admin/astro-categories"
+              className={({ isActive }) =>
+                `flex items-center gap-2.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
+                  isActive ? "bg-gold/15 text-gold" : "text-mist hover:bg-fg/[0.05] hover:text-star"
+                }`
+              }
+            >
+              <FolderTree size={17} /> Astro Categories
+            </NavLink>
+            <NavLink
+              to="/admin/astro-content"
+              className={({ isActive }) =>
+                `flex items-center gap-2.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
+                  isActive ? "bg-gold/15 text-gold" : "text-mist hover:bg-fg/[0.05] hover:text-star"
+                }`
+              }
+            >
+              <FileText size={17} /> Astro Content
+            </NavLink>
           </div>
         </nav>
         <main className="min-w-0 flex-1 pb-8">
