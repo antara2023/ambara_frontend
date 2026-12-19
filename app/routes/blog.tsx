@@ -219,11 +219,6 @@ export default function BlogRoute() {
           {items.length === 0 ? (
             <div className="panel p-8 text-center">
               <p className="text-sm font-semibold text-star">No articles found.</p>
-              <p className="mt-1 text-xs text-mist">
-                {activeCategorySlug || search
-                  ? "Try clearing your category filter or search query."
-                  : "Articles created in Admin → Astro Content will appear here automatically."}
-              </p>
               {(activeCategorySlug || search) && (
                 <Link to="/blog" className="btn-primary mt-4 inline-flex !py-2 text-xs">
                   Show All Categories
